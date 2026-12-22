@@ -37,7 +37,7 @@
   // Extra growth after the introductory region. Independent of party level.
   function enemyGrowth(level){
     const n=clamp(level-4,0,32);
-    return {hp:1+.018*n,atk:1+.024*n,def:1+.03*n};
+    return {hp:1+(n?.035:0)+.014*n,atk:1+(n?.045:0)+.019*n,def:1+(n?.03:0)+.024*n};
   }
   function enemy(seed,biome,level,id,factor=1,boss=false){
     const m=scale(level),n=L.world.hash(seed,id,"species")%biome.enemies.length,name=boss?biome.boss:biome.enemies[n],type=boss?biome.type:biome.enemyTypes[n];
