@@ -123,12 +123,24 @@
   };
   roleMastery[3]=["Ambush Signal","delayAll",.75,3,"Delay every enemy."];
   affinityMastery[3]=["Thunder Cadence","accelerate",0,3,"Advance an ally."];
+  // A role/affinity collision must not leave a character with two copies
+  // of the same effect. Keep the existing slot and unlock level stable.
+  const personalMastery={
+    "vanguard-iron":["Iron Covenant","fortify",1.7,3,""],
+    "medic-tide":["Tidal Renewal","regen",1,3,""],
+    "saboteur-frost":["Glacial Fracture","delayAll",.75,3,""],
+    "sentinel-iron":["Steel Counter","riposte",1.65,2,""],
+    "reaper-ember":["Cinder Requiem","sacrifice",2.6,3,""],
+    "berserker-umbral":["Eclipse Finish","execute",1.8,3,""],
+    "warden-tide":["Purifying Tide","purge",.8,4,""],
+    "ranger-verdant":["Thorn Rain","delayAll",.75,3,""]
+  };
   const heroes=kits.flatMap((k,i)=>types.map((t,j)=>{
     const id=k[0]+"-"+t[0].toLowerCase(),starter=starters.includes(id),rarity=starter?3:(i*3+j*5)%10<5?3:(i*3+j*5)%10<8?4:5, female=starter?[false,true,true,true][starters.indexOf(id)]:(i*7+j*3)%5<3;
     const speed=speeds[i]+affinitySpeed[j]+((j*7+i*3)%9)-4,role=k[1];
     const passive=k[7]==="chargeNormal"?"Every second normal attack generates 2 SP instead of 1.":k[7]==="roundSP"?"Gain 1 SP after every third personal turn.":k[7]==="killSP"?"Gain 1 SP when your action defeats one or more enemies.":k[8];
     const cadence=["Duelist","Artillery","Sentinel"].includes(role);
-    return {id,name:names[i][j],title:k[2]+" of "+t[0],rarity,role:k[1],type:t[0],element:t[0],color:t[1],hp:k[3]+(starter?35:0)+((j%3)-1)*6,atk:Math.round((k[4]+(starter?4:0)+((j%4)-1)*2)*Math.pow(100/speed,.6)),def:k[5]+(starter?2:0)+(j%3),speed,speedBaseline:speeds[i],cadence,trait:k[7],vision:k[7]==="scout"?2:0,passive,desc:passive,skills:[{name:k[9],effect:k[10],power:k[11],cost:k[12],desc:k[13]},{name:t[4]+" · "+["Oath","Dance","Remedy","Trail","Salvo","Scheme","Chorus","Aegis","Requiem","Vision","Ruse","Elixir","Fury","Seal","Volley"][i],effect:t[5],power:t[6],cost:t[7],desc:t[8]}].map(x=>tune(x,role)),advancedSkills:[mastery(roleMastery[i],5," · "+t[0]),mastery(affinityMastery[j],12," · "+k[1])].map(x=>tune(x,role)),portrait:{female,skin:skin[(i*3+j)%skin.length],hair:(i+j)%3===0?t[2]:hair[(i*5+j*7)%hair.length],eye:t[3],style:(i*3+j)%8,outfit:i%6,accessory:(i+j*2)%7,mark:(i*8+j),accent:t[1]}};
+    return {id,name:names[i][j],title:k[2]+" of "+t[0],rarity,role:k[1],type:t[0],element:t[0],color:t[1],hp:k[3]+(starter?35:0)+((j%3)-1)*6,atk:Math.round((k[4]+(starter?4:0)+((j%4)-1)*2)*Math.pow(100/speed,.6)),def:k[5]+(starter?2:0)+(j%3),speed,speedBaseline:speeds[i],cadence,trait:k[7],vision:k[7]==="scout"?2:0,passive,desc:passive,skills:[{name:k[9],effect:k[10],power:k[11],cost:k[12],desc:k[13]},{name:t[4]+" · "+["Oath","Dance","Remedy","Trail","Salvo","Scheme","Chorus","Aegis","Requiem","Vision","Ruse","Elixir","Fury","Seal","Volley"][i],effect:t[5],power:t[6],cost:t[7],desc:t[8]}].map(x=>tune(x,role)),advancedSkills:[mastery(roleMastery[i],5," · "+t[0]),mastery(personalMastery[id]||affinityMastery[j],12," · "+k[1])].map(x=>tune(x,role)),portrait:{female,skin:skin[(i*3+j)%skin.length],hair:(i+j)%3===0?t[2]:hair[(i*5+j*7)%hair.length],eye:t[3],style:(i*3+j)%8,outfit:i%6,accessory:(i+j*2)%7,mark:(i*8+j),accent:t[1]}};
   }));
   return {heroes,starters,pentad:types.slice(0,5).map(t=>t[0]),triad:types.slice(5).map(t=>t[0]),typeColors:Object.fromEntries(types.map(t=>[t[0],t[1]]))};
 })();

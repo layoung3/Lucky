@@ -65,3 +65,6 @@ test("legacy active round battle migrates without replaying damage or spending S
  delete b.timelineVersion;delete b.actor;delete b.turnStarted;b.round=3;b.cursor=1;b.order=[{id:e.id,side:"enemy",speed:e.speed},{id,side:"hero",speed:B.stats(s,id).speed},{id:s.party.find(x=>x!==id),side:"hero",speed:80}];for(const v of [...b.units,...b.foes])delete v.meter;
  const t=G.deserialize(G.serialize(s),0);assert.equal(t.battle.timelineVersion,1);assert.equal(B.current(t),id);assert.equal(t.heroes[id].hp,hp);assert.equal(t.battle.foes[0].hp,enemyHp);assert.equal(t.battle.units.find(x=>x.id===id).sp,4);assert.equal(t.battle.units.find(x=>x.id===id).meter,B.GAUGE);
 });
+
+test("all characters have four distinct skill effects and bounded base speed",()=>{assert.equal(C.heroes.length,120);for(const h of C.heroes){const skills=B.allSkills(h);assert.equal(skills.length,4);assert.equal(new Set(skills.map(x=>x.effect)).size,4,h.id);assert.ok(h.speed>=75&&h.speed<=125);}});
+test("speed investment has diminishing returns even with extreme gear",()=>{const s=setup(["scout-volt"]);const id=s.party[0],base=C.H[id].speed;s.heroes[id].level=251;s.gear.push({id:"speed-test",stats:{speed:10000}});s.heroes[id].gear.charm="speed-test";const speed=B.stats(s,id).speed;assert.ok(speed>=base&&speed<=145&&speed-base<=24);assert.ok(B.effectiveSpeed(speed,{haste:2},"hero")<=165);});
