@@ -253,7 +253,7 @@
     s.boards=s.boards||{};s.trainingDone=s.trainingDone||{};s.legacyDungeons=s.legacyDungeons||{};s.recipes=[...new Set([...s.recipes,...C.starterRecipes])];
     for(const k of Object.keys(C.resources))s.resources[k]=nat(s.resources[k]);for(const k of Object.keys(C.items))s.items[k]=nat(s.items[k]);
     for(const [id,u] of Object.entries(s.heroes)){if(!H[id]||!u.gear||!Number.isFinite(u.hp)||!Number.isInteger(u.level)||u.level<1||u.level>251)throw Error("Invalid hero.");u.hp=clamp(u.hp,0,B.stats(s,id).hp);u.loadout=B.normalizeLoadout(s,id);}
-    if(s.run&&!W.dungeon(s.seed,s.run.id))throw Error("Invalid dungeon.");if(s.battle&&(!Array.isArray(s.battle.foes)||!Array.isArray(s.battle.units)))throw Error("Invalid battle.");
+    if(s.run&&!W.dungeon(s.seed,s.run.id))throw Error("Invalid dungeon.");if(s.battle&&(!Array.isArray(s.battle.foes)||!Array.isArray(s.battle.units)))throw Error("Invalid battle.");if(s.battle)B.restoreBattle(s);
     if(!Array.isArray(s.idle.queue)||!Array.isArray(s.idle.party))throw Error("Invalid idle queue.");
     s.idle.queue=s.idle.queue.filter(id=>s.conquered[id]&&W.dungeon(s.seed,id));if(!s.idle.queue.length||s.battle||s.run)s.idle.active=false;
     s.idle.index=nat(s.idle.index)%Math.max(1,s.idle.queue.length);s.idle.clock=Number.isFinite(s.idle.clock)?Math.min(now,s.idle.clock):now;s.idle.elapsed=clamp(nat(s.idle.elapsed),0,C.idleMs-1);advanceIdle(s,now);W.reveal(s);return s;
