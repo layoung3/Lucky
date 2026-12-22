@@ -3,12 +3,14 @@
 This directory is the canonical local art library. `manifest.js` maps stable character IDs and effects to file paths. It is loaded before `src/art.js`, works from both the local server and file://, and requires no network. Missing portraits fall back to the procedural vector renderer. Do not rename a character ID to change its appearance.
 
 - `characters/portraits/`: original illustrated WebP portraits; square or 4:5, 512–1024 px preferred. The four starter portraits are high-detail raster illustrations, cropped from an original generated art sheet, bundled as ~600px WebP files.
-- `characters/splash/`: future larger individual key art.
+- `characters/splash/`: larger individual key art for the Crew showcase. The manifest currently maps three characters to splash illustrations.
 - `characters/battle/`: future transparent character sprites, idle/attack/cast/hurt/victory states.
 - `enemies/`: enemy illustrations and future animation frames.
 - `effects/`: reusable slash, healing, shield and status effects.
-- `backgrounds/`: future biome/town/dungeon art.
+- `backgrounds/`: illustrated town and biome scenery, used by interactive town, tile inspector and encounter screens.
 - `ui/`: future icons and frames.
 - `animations/`: animation reference and source assets.
 
 Add a file under the correct directory and register its path in manifest.js. Use original or appropriately licensed artwork. Keep asset IDs stable. Prefer WebP/PNG for paintings, SVG for vector effects, transparent backgrounds for battle sprites. Keep generated placeholder artwork for characters not yet individually illustrated. The current combat presenter animates portrait cards and effects, not full rigged character sprites.
+
+As of v0.6: 23 illustrated character portraits, three larger character showcases (Yuna Takahashi, Aster Rowan and Estelle Raye), and two scenic crops. The remaining 97 portraits use the original vector fallback. Scenery was cropped from clean, text-free sections of the concept art. The concept UI images are not playable screens and are not used as backgrounds. The actual map is rendered by src/cartography.js.

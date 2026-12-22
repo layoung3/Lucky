@@ -60,6 +60,18 @@
     },
     "medic-verdant": {
       "portrait": "artwork/characters/portraits/medic-verdant.webp"
+    },
+    "medic-volt": {
+      "portrait": "artwork/characters/portraits/medic-volt.webp",
+      "splash": "artwork/characters/splash/medic-volt.webp"
+    },
+    "scout-verdant": {
+      "portrait": "artwork/characters/portraits/scout-verdant.webp",
+      "splash": "artwork/characters/splash/scout-verdant.webp"
+    },
+    "artillery-aether": {
+      "portrait": "artwork/characters/portraits/artillery-aether.webp",
+      "splash": "artwork/characters/splash/artillery-aether.webp"
     }
   },
   "effects": {
@@ -67,5 +79,9 @@
     "heal": "artwork/effects/heal.svg",
     "shield": "artwork/effects/shield.svg",
     "status": "artwork/effects/status.svg"
+  },
+  "scenery": {
+    "alderwatch": "artwork/backgrounds/towns/alderwatch-skyline.webp",
+    "copperwood": "artwork/backgrounds/biomes/copperwood-meadow.webp"
   }
 };
