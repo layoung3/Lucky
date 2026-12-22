@@ -1,64 +1,22 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict");
-require("../src/content.js");require("../src/engine.js");require("../src/art.js");
-const {engine:E,content:C,art:A}=globalThis.Lucky;
-test("starter party advances and earns repeatable Fate",()=>{
-  const s=E.fresh(0);
-  for(let i=0;i<20;i++)E.tick(s);
-  assert.ok(s.best>=1);
-  assert.ok(s.resources.tickets>10);
-});
-test("30th draw guarantees a legendary; duplicate echoes and dust remain useful",()=>{
-  const s=E.fresh(0);s.resources.tickets=30;
-  for(let i=0;i<30;i++)E.summon(s,1,()=>.99);
-  assert.equal(s.pity,0);assert.ok(s.heroes.lumen);assert.equal(s.resources.tickets,0);
-  assert.ok(s.resources.dust>0);
-});
-test("insufficient Fate does not spend or increment pity",()=>{
-  const s=E.fresh(0);s.resources.tickets=0;
-  assert.deepEqual(E.summon(s,10),[]);assert.equal(s.pity,0);assert.equal(s.draws,0);
-});
-test("deterministic recruitment avoids relying on luck",()=>{
-  const s=E.fresh(0);s.resources.dust=60;
-  assert.ok(E.attune(s,"nyx"));assert.equal(s.resources.dust,0);assert.ok(s.heroes.nyx);
-});
-test("forge, equip, enhance, reforge, salvage; no phantom equipment",()=>{
-  const s=E.fresh(0),before=E.stats(s,"rook").atk,g=E.craft(s,"blade",()=>.5);
-  assert.ok(g);assert.ok(E.equip(s,"rook",g.id));assert.ok(E.stats(s,"rook").atk>before);
-  s.resources.gold=1000;s.resources.iron=100;s.resources.dust=10;
-  assert.ok(E.enhance(s,g.id));assert.equal(g.level,2);
-  assert.ok(E.reforge(s,g.id,g.affix==="Keen"?"Vital":"Keen"));
-  assert.ok(E.equip(s,"brann",g.id));assert.equal(s.heroes.rook.gear.weapon,null);
-  assert.ok(E.salvage(s,g.id));assert.equal(s.heroes.brann.gear.weapon,null);assert.equal(s.gear.length,0);
-});
-test("offline farming equals individual ticks",()=>{
-  const a=E.fresh(0),b=E.fresh(0);E.travel(a,"farm",1);E.travel(b,"farm",1);
-  E.advance(a,3600000);for(let i=0;i<3600;i++)E.tick(b);
-  assert.equal(a.wins,b.wins);assert.deepEqual(a.resources,b.resources);assert.equal(a.battle.turn,b.battle.turn);
-});
-test("paused games earn no offline rewards",()=>{
-  const s=E.fresh(0);s.running=false;E.advance(s,3600000);assert.equal(s.wins,0);
-});
-test("save round trip and invalid version rejection",()=>{
-  const s=E.fresh(1000);E.level(s,"rook");
-  const d=E.deserialize(E.serialize(s),1000);
-  assert.equal(d.heroes.rook.level,2);assert.deepEqual(d.resources,s.resources);
-  assert.throws(()=>E.deserialize('{"version":0}'));
-});
-test("save validation rejects bad gear and preserves a unique formation",()=>{
-  const s=E.fresh(1000);s.party=["rook","rook","missing"];s.gear=[{id:"g1",recipe:"missing"}];
-  const d=E.deserialize(E.serialize(s),1000);
-  assert.equal(new Set(d.party).size,3);assert.equal(d.gear.length,0);
-});
-test("swap party positions without duplicate heroes",()=>{
-  const s=E.fresh(0);assert.ok(E.selectParty(s,"mira",0));assert.equal(s.party[0],"mira");assert.equal(new Set(s.party).size,3);
-});
-test("transmutation consumes 3 inputs for 2 outputs",()=>{
-  const s=E.fresh(0),iron=s.resources.iron,crystal=s.resources.crystal;
-  assert.ok(E.transmute(s,"iron","crystal"));assert.equal(s.resources.iron,iron-3);assert.equal(s.resources.crystal,crystal+2);
-  assert.equal(E.transmute(s,"iron","iron"),false);
-});
-test("each initial hero has unique original portrait markup",()=>{
-  const portraits=C.heroes.map(h=>A.portrait(h));assert.equal(new Set(portraits).size,C.heroes.length);
-  assert.ok(portraits.every(svg=>svg.startsWith("<svg")));
-});
+require("../src/content.js");require("../src/world.js");require("../src/combat.js");require("../src/engine.js");require("../src/art.js");
+const {game:G,world:W,combat:B,content:C,art:A}=globalThis.Lucky;
+function fight(s){let n=0;while(s.battle&&n++<300)assert.ok(B.auto(s));assert.ok(n<300,"battle must terminate");}
+test("default vision radius five reveals exactly 91 hexes",()=>{const s=G.fresh(123,0);assert.equal(W.vision(s),5);assert.equal(Object.keys(s.known).length,91);});
+test("seeded POI and fixed regional levels",()=>{const s=G.fresh(123,0);assert.deepEqual(W.region(123,"1,0"),W.region(123,"1,0"));assert.equal(W.region(123,"0,0").min,1);assert.equal(W.region(123,"1,0").min,5);assert.equal(W.at(s.seed,0,0).poi.kind,"town");assert.equal(W.at(s.seed,3,0).poi.id,"dungeon:0,0:0");});
+test("fog retains terrain and POIs but conceals activity",()=>{const s=G.fresh(123,0);s.pos={q:10,r:0};W.reveal(s);const t=W.view(s,0,0);assert.ok(t.known&&!t.visible);assert.equal(t.poi.kind,"town");assert.equal(t.activity,null);assert.equal(W.view(s,100,100).known,false);});
+test("scout passive expands vision",()=>{const s=G.fresh(123,0);s.resources.dust=100;assert.ok(G.attune(s,"vesper"));assert.ok(G.assign(s,"vesper",2));assert.equal(W.vision(s),7);});
+test("boss moves every three steps and can be killed",()=>{const s=G.fresh(123,0);const a=W.boss(s,"0,0");s.moves=2;assert.deepEqual(W.boss(s,"0,0"),a);s.moves=3;assert.notDeepEqual(W.boss(s,"0,0"),a);s.bossKills["0,0"]=true;assert.equal(W.boss(s,"0,0"),null);});
+test("active win grants Fate and preserves HP",()=>{const s=G.fresh(12,0);G.startWorldBattle(s,{kind:"enemy",id:"2,0@0",region:"0,0",level:2});fight(s);assert.equal(s.resources.fate,1);assert.ok(s.heroes.brann.hp<=B.stats(s,"brann").hp);});
+test("town-only craft, heal and party swap",()=>{const s=G.fresh(12,0);assert.ok(G.craft(s,"blade",1));s.pos={q:2,r:0};assert.equal(G.craft(s,"tonic",1),false);assert.equal(G.healTown(s),false);assert.equal(G.assign(s,"mira",0),false);});
+test("city tier restricts advanced recipes",()=>{const s=G.fresh(12,0);s.recipes.push("fang");G.add(s,{gold:10000,ember:100,ore:100});assert.equal(G.craft(s,"fang",2),false);assert.equal(G.craft(s,"blade",2),false);});
+test("retreat resets dungeon and floors do not bank rewards",()=>{const s=G.fresh(12,0);s.pos={q:3,r:0};assert.ok(G.startDungeon(s));fight(s);assert.equal(s.run.phase,"camp");assert.equal(s.resources.fate,0);assert.ok(G.retreat(s));assert.ok(G.startDungeon(s));assert.equal(s.run.floor,1);assert.equal(s.conquered["dungeon:0,0:0"],undefined);});
+test("starter dungeon is conquerable with healing and unlocks idle",()=>{const s=G.fresh(12,0);s.pos={q:3,r:0};assert.ok(G.startDungeon(s));for(let i=0;i<3;i++){fight(s);if(s.run?.phase==="camp"){for(const id of s.party)G.useItem(s,"tonic",id);G.useItem(s,"salve",s.party[0]);assert.ok(G.nextFloor(s));}}assert.equal(s.conquered["dungeon:0,0:0"],1);assert.ok(s.resources.fate>0);assert.ok(s.recipes.length>C.starterRecipes.length);assert.ok(G.startIdle(s,["dungeon:0,0:0"],0));});
+test("idle locked before conquest, no Fate or recipe progress",()=>{const s=G.fresh(12,0),id="dungeon:0,0:0";assert.equal(G.startIdle(s,[id],0),false);s.conquered[id]=1;assert.ok(G.startIdle(s,[id],0));const recipes=s.recipes.length;G.advanceIdle(s,C.idleMs*100);assert.equal(s.idle.clears,100);assert.equal(s.resources.fate,0);assert.equal(s.recipes.length,recipes);assert.ok(s.resources.gold>90);});
+test("idle batches equivalent to individual clears",()=>{const a=G.fresh(12,0),b=G.fresh(12,0),ids=["dungeon:0,0:0","dungeon:0,0:1"];for(const s of [a,b]){for(const id of ids)s.conquered[id]=1;G.startIdle(s,ids,0);}G.advanceIdle(a,C.idleMs*101);for(let i=1;i<=101;i++)G.advanceIdle(b,C.idleMs*i);assert.deepEqual(a.resources,b.resources);assert.equal(a.idle.index,b.idle.index);assert.equal(a.heroes.rook.level,b.heroes.rook.level);assert.equal(a.heroes.rook.xp,b.heroes.rook.xp);});
+test("quest boards refresh and accepted quests persist",()=>{const s=G.fresh(12,0),a=G.board(s,0),b=G.board(s,C.boardMs);assert.ok(G.accept(s,a[0].id,0));assert.notEqual(a[0].id,b[0].id);assert.ok(s.quests[a[0].id]);assert.equal(G.accept(s,a[1].id,C.boardMs),false);});
+test("quest reward only at original town after completion",()=>{const s=G.fresh(12,0),q=G.board(s,0)[0];assert.ok(G.accept(s,q.id,0));assert.equal(G.claim(s,q.id),false);G.track(s,q.region,q.kind,q.target);s.pos={q:2,r:0};assert.equal(G.claim(s,q.id),false);s.pos={q:0,r:0};assert.ok(G.claim(s,q.id));assert.ok(s.claimed[q.id]);});
+test("save restores ongoing battle and dungeon progress",()=>{const s=G.fresh(12,0);s.pos={q:3,r:0};G.startDungeon(s);B.auto(s);const d=G.deserialize(G.serialize(s),0);assert.equal(d.run.floor,1);assert.equal(d.battle.index,s.battle.index);assert.equal(d.battle.foes[0].hp,s.battle.foes[0].hp);assert.throws(()=>G.deserialize('{"version":1}'));});
+test("summon requires active Fate and hard pity is guaranteed",()=>{const s=G.fresh(12,0);assert.deepEqual(G.summon(s,1),[]);s.resources.fate=30;for(let i=0;i<30;i++)G.summon(s,1,()=>.99);assert.equal(s.pity,0);assert.ok(s.heroes.lumen);assert.equal(s.resources.fate,0);});
+test("all twelve heroes retain unique original vector art",()=>{const art=C.heroes.map(h=>A.portrait(h));assert.equal(new Set(art).size,12);});

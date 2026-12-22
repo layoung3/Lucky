@@ -1,32 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>Lucky · Echoes of the Shattered Sky</title>
-<link rel="stylesheet" href="styles/game.css">
-<script defer src="src/content.js"></script>
-<script defer src="src/engine.js"></script>
-<script defer src="src/art.js"></script>
-<script defer src="src/ui.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Lucky · Hex Frontier</title><link rel="stylesheet" href="styles/game.css">
+<script defer src="src/content.js"></script><script defer src="src/world.js"></script><script defer src="src/combat.js"></script><script defer src="src/engine.js"></script><script defer src="src/art.js"></script><script defer src="src/ui.js"></script>
 </head>
 <body>
-<header class="app-header">
-  <div class="brand"><div class="brand-mark" aria-hidden="true">✧</div><div><strong>LUCKY<span> / </span></strong><small>Echoes of the Shattered Sky</small></div></div>
-  <div id="wallet" class="wallet" aria-label="Resources"></div>
-  <div id="status" class="status"></div>
-</header>
-<nav class="nav" aria-label="Game navigation">
-  <button data-tab="expedition" class="active"><span>◈</span> Expedition</button>
-  <button data-tab="crew"><span>♜</span> Crew</button>
-  <button data-tab="summon"><span>✧</span> Summon</button>
-  <button data-tab="forge"><span>⚒</span> Forge</button>
-  <button data-tab="atlas"><span>⌖</span> Atlas</button>
-  <button data-tab="settings"><span>⚙</span> Camp</button>
-</nav>
-<main id="page" class="page" aria-label="Game"></main>
-<footer><span>LUCKY / A FREE SOLO RPG</span><span id="save-status">Local save active</span></footer>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-<noscript>Enable JavaScript to play Lucky. All game logic runs locally.</noscript>
+<header class="app-header"><div class="brand"><div class="brand-mark">✧</div><div><strong>LUCKY</strong><small>HEX FRONTIER</small></div></div><div id="location" class="location"></div><div id="wallet" class="wallet"></div><div id="idle-status" class="status"></div></header>
+<nav class="nav" aria-label="Game navigation"><button data-tab="map"><span>⌖</span> Explore</button><button data-tab="town"><span>♜</span> Town</button><button data-tab="crew"><span>♟</span> Crew</button><button data-tab="summon"><span>✧</span> Summon</button><button data-tab="idle"><span>◉</span> Idle</button><button data-tab="journal"><span>☷</span> Journal</button><button data-tab="settings"><span>⚙</span> Camp</button></nav>
+<main id="page" class="page"></main><footer><span>LUCKY / HEX FRONTIER · v0.2.0</span><span id="save-status"></span></footer><div id="toast" class="toast" role="status" aria-live="polite"></div><noscript>Enable JavaScript to play.</noscript>
 </body></html>

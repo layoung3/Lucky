@@ -1,8 +1,8 @@
 {
-  "name": "lucky-echoes",
-  "version": "0.1.0",
+  "name": "lucky-hex-frontier",
+  "version": "0.2.0",
   "private": true,
-  "description": "Free local tactical idle gacha RPG",
+  "description": "Free procedural hex-grid tactical gacha RPG",
   "scripts": {
     "start": "node server.js",
     "test": "node --test tests/*.test.js"
