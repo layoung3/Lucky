@@ -1,6 +1,6 @@
-# Lucky — Hex Frontier (v0.3.0)
+# Lucky — Hex Frontier (v0.4.0)
 
-A free local-first, single-player exploration and tactical gacha RPG. Version 0.3 replaces the original 12-character roster with 120 named anime-inspired characters, a solo starter tutorial, speed-based combat, independent dungeon lengths, and eight affinities.
+A free local-first, single-player exploration and tactical gacha RPG. Version 0.4 introduces an illustrated artwork library, animated combat playback, explicit target selection, persistent victory/defeat reports, and a day/night cycle. The 120-character roster, starter tutorial, speed-based combat, independent dungeon lengths, and eight affinities remain intact.
 
 ## Run
 
@@ -10,7 +10,7 @@ Open index.html in a modern browser, or use Node.js 20+:
 npm start
 ```
 
-Visit http://127.0.0.1:4173. No dependencies, accounts, purchases, or external network are needed. Idle has a compact view for a second monitor. If updating, run git pull. This version uses a separate version-3 save key; earlier saves remain untouched but cannot be imported as v3.
+Visit http://127.0.0.1:4173. No dependencies, accounts, purchases, or external network are needed. Idle has a compact view for a second monitor. If updating, run git pull. This version retains the version-3 save key, so existing v0.3 progress remains compatible. Older v1/v2 saves remain separate.
 
 ## First adventure: Alderwatch
 
@@ -21,12 +21,13 @@ Choose exactly one of four companions: Leon Hart (Iron Vanguard), Reina Ashford 
 - Seeded procedural axial hex world. Fixed 13×13 regions: the starting zone is level 1–4, each ring adds four levels. Enemies do not scale to your party.
 - Default vision is five hexes; the highest living scout passive adds two. Previously explored terrain and static POIs remain visible; live enemy and gathering events are visible only within vision.
 - Step to adjacent hexes by clicking, or D/E/W/A/Q/X. Pan, zoom and center; Journal locates known towns and dungeons. Dynamic events refresh every 12 moves. Wandering bosses move on a three-step schedule until defeated. The starter town and practice tiles are protected from bosses.
+- World time starts at 08:00 on Day 1 and advances 30 game minutes with each hex movement (48 moves per day). From 20:00 to 06:00, roaming enemies and wandering bosses have 12% more base HP, attack and defense; speed and rewards are unchanged. Towns, dungeons, idle, and waiting do not advance or depend on the world clock. The map and combat screens display the phase.
 - Living heroes recover 0.4% of max HP per world step (0.8% for Alchemists); fractions accumulate and fallen heroes are not revived. No walking recovery inside dungeons. The town inn restores the whole active party for gold, including fallen heroes. Formation changes, crafting, selling and salvage require town. Crafting tiers correspond to the region.
 - Town boards offer regional hunt, gather and dungeon quests, refreshed every 20 minutes. Accepted quests persist; turn in at the issuing town. This is the only real-time gate on active gameplay.
 
 ## Combat
 
-Party size one to three. Each living hero and enemy acts once per round, in descending effective speed; ties favor heroes then stable IDs. Haste (+35%) and slow (−35%) change the next round's initiative. Base speed is a character stat; level and gear contribute. The initiative strip shows the current round's order. Enemy turns resolve automatically until the next player action.
+Party size one to three. Each living hero and enemy acts once per round, in descending effective speed; ties favor heroes then stable IDs. Haste (+35%) and slow (−35%) change the next round's initiative. Base speed is a character stat; level and gear contribute. The initiative strip shows the current round's order. Enemy turns resolve automatically until the next player action. Combat calculations are recorded as a presentation tape: wind-up, attack, floating damage/healing, shield/status effects and reactions play in sequence. Choose a single-target action, then select the highlighted enemy or ally; area/self actions resolve without targeting. Speed 1×/2× and Skip animation control presentation only. Victory, defeat and dungeon floor reports show rewards, XP per character, level changes, gear, recipe discoveries and the final battlefield until Continue is clicked. A pending report is saved; reopening does not award rewards twice.
 
 Each hero has a free normal attack that generates 1 SP (2 for Duelists), two special skills that spend 2–3 SP, a passive, and guard (free, generates 1 SP, lasts until the next action). SP is personal and capped at five; reset SP and temporary statuses each encounter, not HP. Formation determines the default enemy target; taunt can redirect it. Bosses sweep on every third round. Certain enemy affinities inflict burn, poison, slow or weakness on their third-round attack; cleanse removes them. Keyboard: 1 normal, 2/3 specials, 4 guard. Auto one action is optional. Defeat rescues the party to its last town with at least 20% HP.
 
@@ -65,3 +66,9 @@ npm test
 - server.js: optional dependency-free local server.
 
 Keep stable IDs within save versions and add migration logic when changing them. This version intentionally starts a new world because the roster and battle format changed. The roster is modular to make future additions and bespoke kits maintainable. Full graphical browser QA, skill balance across large teams and longer campaigns, and bespoke high-detail art remain future work. No cloud saves or multiplayer.
+
+## Artwork library (v0.4)
+
+The `artwork/` directory contains original detailed anime-style WebP paintings for Leon Hart, Reina Ashford, Nerissa Hale, and Hana Ishikawa; the game loads these in starter selection, crew, summons, combat and idle. Other characters retain the existing vector placeholders until their individual art is produced. `artwork/manifest.js` maps stable IDs to local assets. Reusable impact, heal, shield and status SVG effects are included; portrait card movement and effects are animated through the battle presenter and CSS. Dedicated splash art, character animation sprites, enemy art, backgrounds and UI directories are ready for expansion. See `artwork/README.md`.
+
+New module: `src/battle-presentation.js` renders battle snapshots and queues visual events without delaying or modifying engine calculations. `src/combat.js` captures events on demand, and `src/engine.js` persists the final battle report.

@@ -1,0 +1,71 @@
+(function installPresentation(L){
+  const C=L.content,W=L.world,A=L.art,H=C.H;
+  const durations={encounter:420,action:360,damage:680,heal:620,shield:580,status:430,round:260,end:450};
+  function createPlayer(schedule=setTimeout,cancel=clearTimeout){
+    let queue=[],position=0,timer=null,frame=null,busy=false,rate=1,notify=()=>{},done=()=>{},token=0;
+    function finish(){if(timer!==null)cancel(timer);timer=null;token++;queue=[];frame=null;busy=false;const fn=done;done=()=>{};fn();}
+    function step(generation){
+      if(generation!==token)return;
+      if(position>=queue.length){finish();return;}
+      frame=queue[position++];notify();
+      timer=schedule(()=>step(generation),Math.max(120,Math.round((durations[frame.type]||400)/rate)));
+    }
+    return {
+      get busy(){return busy;},get frame(){return frame;},get rate(){return rate;},
+      setRate(n){rate=n===2?2:1;},
+      play(frames,onFrame,onDone){if(busy)return false;if(!frames.length){onDone();return true;}queue=frames;position=0;notify=onFrame;done=onDone;busy=true;step(++token);return true;},
+      skip(){if(busy)finish();}
+    };
+  }
+  const statusNames={expose:"Exposed",stun:"Stunned",burn:"Burn",poison:"Poison",weak:"Weak",slow:"Slow",haste:"Haste",buff:"ATK up",fortify:"DEF up",regen:"Regen",taunt:"Taunt"};
+  function createRenderer(ui){
+    const {esc,fmt,button,tag,progress,heading,section,icon,cost}=ui;
+    const name=id=>H[id]?.name||id;
+    function effectMarkup(frame,id,side){
+      if(!frame||frame.targetId!==id||frame.targetSide!==side)return "";
+      const type=frame.type;
+      if(!["damage","heal","shield","status"].includes(type))return "";
+      const label=type==="damage"?(frame.amount?"−"+fmt(frame.amount):"BLOCKED"):type==="heal"?"+"+fmt(frame.amount):type==="shield"?"+"+fmt(frame.amount):frame.label;
+      const detail=[type==="damage"?frame.affinity||"":"",frame.label==="Impact"?"":frame.label,frame.absorbed?fmt(frame.absorbed)+" absorbed":""].filter(Boolean).join(" · ");
+      const asset=L.assetManifest?.effects?.[type];
+      return `<div class="battle-fx fx-${type}" aria-hidden="true">${asset?`<img src="${esc(asset)}" alt="">`:""}</div><div class="float-combat float-${type}" role="status"><strong>${esc(label)}</strong>${type!=="status"&&detail?`<small>${esc(detail)}</small>`:""}</div>`;
+    }
+    function stateClasses(frame,id,side){
+      const actor=frame?.type==="action"&&frame.actorId===id&&frame.actorSide===side;
+      const target=frame?.targetId===id&&frame.targetSide===side;
+      return [actor?(frame.effect==="attack"?"fx-attack":frame.effect==="guard"?"fx-guard":"fx-cast"):"",target&&frame.type==="damage"?"fx-hurt":"",target&&["heal","shield","status"].includes(frame.type)?"fx-support":""].filter(Boolean).join(" ");
+    }
+    function marks(obj){return Object.entries(statusNames).filter(([k])=>obj[k]>0).map(([,label])=>tag(label)).join("");}
+    function scene(s,b,{frame=null,pending=null,busy=false,result=false,target=null,rate=1}={}){
+      const reg=W.region(s.seed,b.region),turn=b.order[b.cursor],night=b.kind!=="dungeon"&&b.info.clock?.night;
+      const heroCards=b.units.map(v=>{
+        const h=H[v.id],u=b.heroes[v.id],st=u.stats,eligible=!busy&&!result&&pending?.type==="ally"&&(u.hp>0||pending.revive),acting=turn?.side==="hero"&&turn.id===v.id;
+        return `<button type="button" class="fighter battle-unit ally-card ${acting?"acting":""} ${u.hp<=0?"fallen":""} ${eligible?"valid-target":""} ${stateClasses(frame,v.id,"hero")}" data-act="ally-target" data-id="${esc(v.id)}" ${eligible?"":"disabled"} aria-label="${eligible?"Select ":""}${esc(h.name)} · ${fmt(u.hp)} HP" style="--hero:${h.color}"><div class="fighter-art">${A.portrait(h)}${v.shield?`<span class="shield">◈ ${fmt(v.shield)}</span>`:""}${v.guard?'<span class="shield guard-badge">GUARD</span>':""}${effectMarkup(frame,v.id,"hero")}${eligible?'<span class="target-ring">SELECT ALLY</span>':""}</div><b>${esc(h.name)}</b><small>Lv ${u.level} · ${h.type} · SPD ${st.speed}</small>${progress(u.hp,st.hp)}<small>${fmt(u.hp)} / ${fmt(st.hp)} HP</small><div class="sp">${Array.from({length:5},(_,j)=>`<i class="${j<v.sp?"filled":""}"></i>`).join("")}<small>${v.sp}/5 SP</small></div><div class="row wrap battle-statuses">${marks(v)}</div></button>`;
+      }).join("");
+      const enemies=b.foes.map(e=>{
+        const eligible=!busy&&!result&&e.hp>0&&pending?.type==="enemy",canSelect=!busy&&!result&&e.hp>0&&(!pending||eligible);
+        return `<button type="button" class="enemy-card battle-unit ${e.id===target?"targeted":""} ${e.hp<=0?"fallen":""} ${eligible?"valid-target":""} ${stateClasses(frame,e.id,"enemy")}" data-act="target" data-id="${esc(e.id)}" ${canSelect?"":"disabled"} aria-label="${eligible?"Select ":""}${esc(e.name)} · ${fmt(e.hp)} HP" style="--enemy:${C.typeColors[e.type]||reg.biome.accent}"><div class="fighter-art">${A.enemy({...e,element:e.type},reg.biome.accent)}${effectMarkup(frame,e.id,"enemy")}${eligible?'<span class="target-ring">SELECT ENEMY</span>':""}</div><b>${esc(e.name)}</b><small>Lv ${e.level} · ${e.type} · SPD ${e.speed}</small>${progress(e.hp,e.maxHp,"enemy")}<small>${fmt(e.hp)} / ${fmt(e.maxHp)} HP</small><div class="row wrap battle-statuses">${marks(e)}${e.boss?tag("Boss","gold"):""}</div></button>`;
+      }).join("");
+      return `<div class="battle-arena ${night?"night-encounter":""} ${result?"battle-finished":""}" style="--region:${reg.biome.accent};--play-rate:${rate}">${A.landscape(reg.biome)}<div class="battle-side">${heroCards}</div><div class="versus">VS</div><div class="battle-side foes">${enemies}</div></div>`;
+    }
+    function battlePage(s,b,options={}){
+      const {busy=false,frame=null,pending=null,target=null,rate=1}=options,reg=W.region(s.seed,b.region),d=b.run?W.dungeon(s.seed,b.run.id):null,turn=b.order[b.cursor],h=turn?.side==="hero"?H[turn.id]:null,u=h?b.units.find(v=>v.id===h.id):null,night=b.kind!=="dungeon"&&b.info.clock?.night;
+      const actionText=busy?frame?.label||"Resolving encounter":pending?`Choose ${pending.type==="enemy"?"an enemy":"an ally"} for ${pending.label}`:h?`${h.name}'s turn`:turn?"Enemy turn":"Encounter resolving";
+      const initiative=`<div class="initiative"><span class="eyebrow">TURN ORDER</span><div class="initiative-track">${b.order.map((entry,i)=>`<div class="${entry.side} ${i===b.cursor?"current":i<b.cursor?"acted":""}"><b>${esc(entry.side==="hero"?name(entry.id):b.foes.find(e=>e.id===entry.id)?.name)}</b><small>SPD ${entry.speed}</small></div>`).join("")}</div></div>`;
+      const speedButton=button(rate===1?"Speed 1×":"Speed 2×","battle-speed",{},false,"small");
+      const actions=h&&u&&!busy?`<div class="action-panel"><div class="row spread"><div><div class="eyebrow">CHOOSE AN ACTION</div><h2>${esc(h.name)} · ${u.sp}/5 SP</h2></div>${pending?button("Cancel targeting","cancel-target",{},false,"small"):""}</div><div class="action-grid">${button("1 · Normal attack<small>+"+(h.trait==="chargeNormal"?2:1)+" SP</small>","fight",{kind:"normal"},false,pending?.action==="normal"?"primary selected-action":"primary")}${h.skills.map((sk,i)=>button(`${i+2} · ${esc(sk.name)}<small>${sk.cost} SP · ${esc(sk.desc)}</small>`,"fight",{kind:"skill"+i},u.sp<sk.cost,pending?.action==="skill"+i?"selected-action":"")).join("")}${button("4 · Guard<small>Reduce incoming damage · +1 SP</small>","fight",{kind:"guard"})}</div><div class="row wrap">${button("Auto one action","auto-turn",{},false,"small")}<small>Select an action, then click the highlighted target. Area and self skills resolve immediately.</small></div></div>`:`<div class="battle-playback"><div><b>Resolving combat</b><small>Watch each attack, impact and enemy response.</small></div>${button("Skip animation","skip-animation",{},!busy,"small")}</div>`;
+      return `${heading(d?esc(d.name):b.kind==="boss"?"Wandering boss":"Wild encounter",d?`Dungeon Lv ${d.level} · ${C.difficulties[d.difficulty].name} · Floor ${b.run.floor}/${d.floors}`:`${reg.biome.name} · ${night?"Night encounter · enemies +12% strength":"Turn-based combat"}`,"COMBAT")}<section class="panel battle-panel"><div class="row spread"><div class="row wrap">${tag("Round "+b.round,"gold")}${night?tag("☾ Night","violet"):""}${b.foes.some(e=>e.boss&&e.hp>0)&&b.round%3===0?tag("Boss sweep this round","danger"):""}</div><div class="row wrap">${speedButton}${button(d?"Abandon dungeon":"Retreat","retreat",{},busy,"small danger")}</div></div>${initiative}<div class="combat-callout ${pending?"selecting":""} ${busy?"playing":""}" aria-live="polite"><span class="eyebrow">${pending?"TARGET SELECTION":busy?"ACTION":"READY"}</span><b>${esc(actionText)}</b></div>${scene(s,b,{frame,pending,busy,target,rate})}${actions}<div class="combat-log">${b.log.slice(-6).reverse().map(x=>`<p>${esc(x)}</p>`).join("")}</div></section>`;
+    }
+    function resultPage(s,result){
+      const win=result.outcome!=="defeat",floor=result.outcome==="floor",headingText=!win?"Defeat":floor?"Floor cleared":result.kind==="dungeon"?"Dungeon conquered":"Victory";
+      const values=Object.entries(result.resources||{}).filter(([,n])=>n>0),xp=result.xp||[],gear=result.gear||[],recipes=result.recipes||[];
+      const rewardCards=values.map(([k,v])=>`<div class="reward-card"><span>${icon[k]||"✦"}</span><b>+${fmt(v)}</b><small>${esc(C.resources[k]||k)}</small></div>`).join("");
+      const xpCards=xp.map(x=>`<article class="xp-result">${A.portrait(H[x.id])}<div><div class="row spread"><b>${esc(name(x.id))}</b><strong>+${fmt(x.amount)} XP</strong></div>${x.afterLevel>x.beforeLevel?`<p class="level-up">LEVEL UP · ${x.beforeLevel} → ${x.afterLevel}</p>`:`<small>Level ${x.afterLevel}</small>`}${progress(x.afterXp,x.nextXp,"gold")}<small>${fmt(x.afterXp)} / ${fmt(x.nextXp)} XP to next level</small></div></article>`).join("");
+      const loot=gear.map(g=>`<div class="list-item"><div><b>${esc(g.name)} · Tier ${g.tier}</b><small>${Object.entries(g.stats).map(([k,v])=>esc(k.toUpperCase())+" "+(k==="pierce"?Math.round(v*100)+"%":fmt(v))).join(" · ")} · quality ${g.quality}×</small></div>${tag("NEW GEAR","gold")}</div>`).join("")+recipes.map(r=>`<div class="list-item"><b>${esc(r.name)}</b>${tag("NEW RECIPE","green")}</div>`).join("");
+      const footerLabel=floor?"Continue to rest point":!win?"Return to town":"Return to exploration";
+      return `${heading(esc(result.encounter),result.floor?`Floor ${result.floor} / ${result.floors}`:result.clock?.night?"Night battle":"Encounter complete","BATTLE REPORT")}<section class="panel result-panel ${win?"won":"lost"}"><div class="result-heading"><div class="result-emblem">${win?"✦":"◇"}</div><div><div class="eyebrow">${win?"ENCOUNTER COMPLETE":"EXPEDITION INTERRUPTED"}</div><h1>${headingText}</h1><p>${esc(result.message)}</p></div>${button(footerLabel,"continue-battle",{},false,"primary continue-result")}</div>${result.defeated?.length?`<p class="hint">Defeated: ${esc(result.defeated.join(" · "))}</p>`:""}${result.firstConquest?'<div class="result-unlock">◆ Dungeon conquered for the first time. Idle expeditions unlocked.</div>':""}${floor?'<p class="reward">Floor complete. All XP and loot are banked when the entire dungeon is conquered.</p>':values.length?`<h3 class="subhead">Rewards earned</h3><div class="reward-grid">${rewardCards}</div>`:""}${xpCards?`<h3 class="subhead">Party experience</h3><div class="xp-results">${xpCards}</div>`:""}${loot?`<h3 class="subhead">Loot & discoveries</h3>${loot}`:""}${!win?'<p class="hint">Your party has been rescued. No unbanked dungeon rewards were granted.</p>':""}</section>${result.view?section("Final battlefield","The encounter remains here until you acknowledge the report.",scene(s,result.view,{result:true}),"final-battlefield"):""}`;
+    }
+    return {battlePage,resultPage};
+  }
+  L.presentation={createPlayer,createRenderer,durations};
+})(globalThis.Lucky ||= {});

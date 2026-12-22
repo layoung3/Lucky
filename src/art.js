@@ -1,5 +1,5 @@
 (function installArt(L){
-  function portrait(h){
+  function vectorPortrait(h){
   const p=h.portrait,a=p.accent,skin=p.skin,hair=p.hair,eye=p.eye,n=p.mark,f=p.female,style=p.style,outline="#19222f",shadow="#715b67";
   const back=[
     `M43 92Q31 44 78 30Q128 13 151 60L159 139Q144 158 120 151L51 145Z`,
@@ -70,6 +70,12 @@
   <g fill="${a}" opacity=".9"><text x="13" y="24" font-size="15">${emblem}</text><text x="187" y="25" font-size="10" text-anchor="end">${String(n+1).padStart(3,"0")}</text><path d="M10 42V10H40M160 230H190V198" fill="none" stroke="${a}" stroke-width="1.5"/></g>
   </svg>`;
 }
+  function portrait(h){
+    const fallback=vectorPortrait(h),asset=L.assetManifest?.characters?.[h.id]?.portrait;
+    if(!asset)return fallback;
+    const escape=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    return `<span class="portrait-frame portrait-svg" role="img" aria-label="${escape(h.name+", "+h.title)}" style="--portrait-accent:${h.color}"><span class="portrait-fallback" aria-hidden="true">${fallback.replace('class="portrait-svg"','class="fallback-svg"')}</span><img class="portrait-image" src="${escape(asset)}" alt="" draggable="false"></span>`;
+  }
   function enemy(e,accent){
     accent=L.content.typeColors[e.element]||accent;
     const mask=e.element==="Iron"?`<path d="M34 49L52 29L80 42L108 29L126 49L117 98L80 126L43 98Z" fill="#6f6155" stroke="${accent}" stroke-width="4"/><path d="M50 66L70 76M110 66L90 76" stroke="#ffdfab" stroke-width="6"/>`:e.element==="Verdant"?`<path d="M80 31Q127 12 127 63Q160 104 105 116L80 141L55 116Q0 104 33 63Q33 12 80 31Z" fill="#365b58" stroke="${accent}" stroke-width="4"/><path d="M52 70L70 78M108 70L90 78" stroke="#d5ffd0" stroke-width="6"/>`:e.element==="Ember"?`<path d="M80 8Q85 46 106 36L120 15Q140 66 131 96Q120 133 80 145Q40 133 29 96Q20 66 40 15L54 36Q75 46 80 8Z" fill="#9b483f" stroke="${accent}" stroke-width="4"/><path d="M50 76L72 89M110 76L88 89" stroke="#ffe09d" stroke-width="7"/>`:`<path d="M80 14L138 72L80 145L22 72Z" fill="${accent}" fill-opacity=".48" stroke="${accent}" stroke-width="4"/><path d="M80 42L110 80L80 118L50 80Z" fill="#252339"/><circle cx="80" cy="80" r="11" fill="#d9c3ff"/>`;

@@ -11,6 +11,29 @@
   const section=(title,sub,body,cl="")=>`<section class="panel ${cl}"><header><h2>${title}</h2>${sub?`<p>${sub}</p>`:""}</header>${body}</section>`;
   const timeText=ms=>`${Math.floor(Math.max(0,ms)/60000)}:${String(Math.floor(Math.max(0,ms)/1000)%60).padStart(2,"0")}`;
   let s,tab="map",selected=null,camera=null,zoom=8,chosen=null,target=null,ally=null,results=[],compact=false,saveOK=true,boardEpoch=-1,lastSave=0,toastTimer=0,idleSelection=null,filterType="all",filterRole="all",filterOwned=false,filterPage=0;
+  let pending=null;
+  const player=L.presentation.createPlayer(),battleRenderer=L.presentation.createRenderer({esc,fmt,button,tag,progress,heading,section,icon,cost});
+  function playCombatFrames(frames){
+    pending=null;target=null;ally=null;save();
+    player.play(frames,render,render);
+  }
+  function performCombat(run){
+    if(player.busy||s.battleResult)return false;
+    const {value,frames}=B.capture(s,run);
+    if(!value){toast("That action is unavailable. Check your target or SP.");render();return false;}
+    playCombatFrames(frames);return true;
+  }
+  function requestAction(action){
+    const id=B.current(s),h=H[id],u=s.battle?.units.find(x=>x.id===id);
+    if(!h||!u)return;
+    const sk=action==="skill0"||action==="skill1"?h.skills[Number(action.slice(-1))]:null;
+    if(sk&&u.sp<sk.cost){toast("Not enough SP.");return;}
+    const type=B.targetKind(s,action);
+    if(type==="none"){performCombat(()=>B.act(s,action));return;}
+    pending={action,type,label:sk?.name||"Normal attack",revive:sk?.effect==="revive"};
+    target=null;ally=null;render();
+  }
+  function clockChip(clock=W.clock(s)){return `<span class="clock-chip ${clock.night?"night":clock.phase.toLowerCase()}"><span>${clock.night?"☾":clock.phase==="Dawn"||clock.phase==="Dusk"?"◒":"☀"}</span><b>Day ${clock.day} · ${clock.label}</b><small>${clock.phase}</small></span>`;}
   function load(){
     try{const raw=localStorage.getItem(KEY);s=raw?G.deserialize(raw):G.fresh();}
     catch(e){s=G.fresh();saveOK=false;console.warn(e);}
@@ -22,6 +45,7 @@
     $("wallet").innerHTML=["fate","gold","dust"].map(k=>`<div class="money"><i class="${k}">${icon[k]}</i><b>${fmt(s.resources[k])}</b><small>${C.resources[k]}</small></div>`).join("");
     const reg=W.region(s.seed,W.regionId(s.pos.q,s.pos.r));
     $("location").innerHTML=`<b>${esc(reg.name)}</b><small>Lv ${reg.min}–${reg.max} · (${s.pos.q}, ${s.pos.r})</small>`;
+    const worldClock=$("world-clock");if(worldClock)worldClock.innerHTML=clockChip();
     $("save-status").textContent=saveOK?"Local save active":"Save unavailable — export a backup";
     $("idle-status").textContent=s.idle.active?"◉ Idle running":"◌ Active adventuring";
     $("idle-status").classList.toggle("running",s.idle.active);
@@ -62,7 +86,7 @@
     const t=W.view(s,selected.q,selected.r);
     if(!t.known)return `<h3>Unexplored hex (${selected.q}, ${selected.r})</h3><p>Travel nearby to reveal its terrain.</p>`;
     const reg=W.region(s.seed,t.region),a=t.activity;
-    return `<h3>${esc(t.poi?.name||reg.name)}</h3><p>(${t.q}, ${t.r}) · ${t.visible?"In sight":"Remembered terrain"} · Lv ${reg.min}–${reg.max}</p>${t.poi?.kind==="dungeon"?`<p>Dungeon Lv ${t.poi.level} · ${C.difficulties[t.poi.difficulty].name} · ${t.poi.floors} floors${s.conquered[t.poi.id]?" · Conquered":""}</p>`:""}${t.poi?.kind==="town"?`<p>Town tier ${t.poi.tier}</p>`:""}${a?`<p class="reward">${esc(a.name||(a.kind==="enemy"?"Enemy patrol":"Gathering node · "+C.resources[a.material]))}${a.level?" · Lv "+a.level:""}</p>`:t.visible?"<p>No current activity.</p>":"<p>Current enemies and events are hidden by fog of war.</p>"}`;
+    return `<h3>${esc(t.poi?.name||reg.name)}</h3><p>(${t.q}, ${t.r}) · ${t.visible?"In sight":"Remembered terrain"} · Lv ${reg.min}–${reg.max}</p>${t.poi?.kind==="dungeon"?`<p>Dungeon Lv ${t.poi.level} · ${C.difficulties[t.poi.difficulty].name} · ${t.poi.floors} floors${s.conquered[t.poi.id]?" · Conquered":""}</p>`:""}${t.poi?.kind==="town"?`<p>Town tier ${t.poi.tier}</p>`:""}${a?`<p class="reward">${esc(a.name||(a.kind==="enemy"?"Enemy patrol":"Gathering node · "+C.resources[a.material]))}${a.level?" · Lv "+a.level+(W.clock({moves:s.moves+1}).night?" · night strength +12%":""):""}</p>`:t.visible?"<p>No current activity.</p>":"<p>Current enemies and events are hidden by fog of war.</p>"}`;
   }
 
   function starterPage(){
@@ -83,7 +107,7 @@
     const groups=[C.pentad,C.triad];return `<div class="affinity-groups">${groups.map((g,i)=>`<div><h3>${i?"Triad · ±15%":"Pentad · adjacent ±10%, star ±5%"}</h3><div class="affinity-cycle">${g.map(t=>`<span style="--affinity:${C.typeColors[t]}">${t}</span>`).join("<b>→</b>")}<b>↻</b></div><table class="affinity-table"><thead><tr><th>ATK →</th>${g.map(t=>`<th>${t.slice(0,3)}</th>`).join("")}</tr></thead><tbody>${g.map(a=>`<tr><th>${a}</th>${g.map(d=>{const v=Math.round((B.affinity(a,d)-1)*100);return `<td class="${v>0?"plus":v<0?"minus":""}">${v>0?"+":""}${v}%</td>`;}).join("")}</tr>`).join("")}</tbody></table></div>`).join("")}</div><p class="hint">Attacking across the two groups, or attacking your own type, is neutral. Enemy attacks obey the same rules.</p>`;
   }
   function mapPage(){
-    return `${heading("The frontier","A world that grows as you explore. Select neighboring hexes to move; distant hexes can be inspected.","PROCEDURAL WORLD")}${tutorialBanner()}<div class="world-layout"><section class="panel map-panel"><div class="row spread map-tools"><div class="row wrap">${tag("Vision "+W.vision(s)+" hexes","green")}${tag("Step "+fmt(s.moves))}${tag(fmt(Object.keys(s.known).length)+" explored")}</div><div class="row wrap">${button("−","zoom",{value:12},zoom===12,"small")}${button("+","zoom-in",{},zoom===5,"small")}${button("Center","center",{},false,"small")}</div></div><div class="map-frame">${mapSVG()}<div class="pan-tools">${button("↖","pan",{q:0,r:-3},false,"small")}${button("↗","pan",{q:3,r:-3},false,"small")}${button("←","pan",{q:-3,r:0},false,"small")}${button("→","pan",{q:3,r:0},false,"small")}${button("↙","pan",{q:-3,r:3},false,"small")}${button("↘","pan",{q:0,r:3},false,"small")}</div></div><div class="legend"><span>♜ Town</span><span>◆ Dungeon</span><span>⚔ Encounter</span><span>✦ Materials</span><span>✹ Wandering boss</span><span>Dark = remembered</span></div></section><aside class="sidebar"><section class="panel local-info">${localInfo()}</section>${section("Party","Health persists between encounters.",partyMini()+supplies())}${section("Selected hex","Known points of interest remain marked.",inspect())}</aside></div>${section("Expedition journal","Latest events",`<div class="journal">${(s.log.length?s.log.slice(0,6):[s.notice]).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`)}`;
+    return `${heading("The frontier","A world that grows as you explore. Select neighboring hexes to move; distant hexes can be inspected.","PROCEDURAL WORLD")}${tutorialBanner()}<div class="world-layout"><section class="panel map-panel"><div class="row spread map-tools"><div class="row wrap">${clockChip()}${tag("Vision "+W.vision(s)+" hexes","green")}${tag("Step "+fmt(s.moves))}${tag(fmt(Object.keys(s.known).length)+" explored")}</div><div class="row wrap">${button("−","zoom",{value:12},zoom===12,"small")}${button("+","zoom-in",{},zoom===5,"small")}${button("Center","center",{},false,"small")}</div></div><div class="map-frame ${W.clock(s).phase.toLowerCase()}">${mapSVG()}<div class="pan-tools">${button("↖","pan",{q:0,r:-3},false,"small")}${button("↗","pan",{q:3,r:-3},false,"small")}${button("←","pan",{q:-3,r:0},false,"small")}${button("→","pan",{q:3,r:0},false,"small")}${button("↙","pan",{q:-3,r:3},false,"small")}${button("↘","pan",{q:0,r:3},false,"small")}</div></div><div class="world-time-note ${W.clock(s).night?"night":""}">${W.clock(s).night?"☾ Night patrols: +12% HP, ATK and DEF.":"☀ Daylight: normal enemy strength."} Each hex traveled advances the world clock by 30 minutes.${!W.clock(s).night&&W.clock({moves:s.moves+1}).night?" Night falls on your next step.":""}</div><div class="legend"><span>♜ Town</span><span>◆ Dungeon</span><span>⚔ Encounter</span><span>✦ Materials</span><span>✹ Wandering boss</span><span>Dark = remembered</span></div></section><aside class="sidebar"><section class="panel local-info">${localInfo()}</section>${section("Party","Health persists between encounters.",partyMini()+supplies())}${section("Selected hex","Known points of interest remain marked.",inspect())}</aside></div>${section("Expedition journal","Latest events",`<div class="journal">${(s.log.length?s.log.slice(0,6):[s.notice]).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`)}`;
   }
   function questCard(q,kind){
     const done=q.progress>=q.target;
@@ -113,13 +137,10 @@
     return `${heading("The Fate Loom","Fate comes exclusively from active exploration, bosses, dungeon clears and quest turn-ins.","PERMANENT SUMMONS")}<section class="panel summon-banner"><div><div class="eyebrow">NO LIMITED BANNERS</div><h2>Echoes of the Shattered Sky</h2><p>Legendary 8% · Epic 27% · Rare 65%. Guaranteed legendary on the 30th draw without one. First two draws guarantee undiscovered characters.</p><div class="row spread"><b>Legendary pity</b><span>${s.pity}/30</span></div>${progress(s.pity,30,"violet")}<div class="row wrap">${button("Draw ×1 · 1 Fate","draw",{count:1},s.resources.fate<1,"primary")}${button("Draw ×10 · 10 Fate","draw",{count:10},s.resources.fate<10,"accent")}</div></div><div class="featured">${C.heroes.filter(h=>h.rarity===5).slice(0,4).map(h=>`<div style="--hero:${h.color}">${A.portrait(h)}<b>${h.name}</b>${stars(h)}</div>`).join("")}</div></section>${results.length?section("Summon results","Duplicates provide Echo dust and awakening echoes.",`<div class="hero-grid">${results.map((x,i)=>`<div class="hero-tile result" style="--hero:${H[x.id].color};--delay:${i*60}ms">${A.portrait(H[x.id])}<b>${name(x.id)}</b>${stars(H[x.id])}<small>${x.duplicate?"Echo":"NEW"}</small></div>`).join("")}</div>`):""}${section("Direct recruitment","Choose an undiscovered character with Echo dust rather than relying on luck.",`${filterControls(filtered.length)}<div class="attune-grid">${filtered.slice(filterPage*24,filterPage*24+24).map(h=>`<article class="attune-card">${A.portrait(h)}<div><b>${h.name}</b>${stars(h)}<small>${h.title} · SPD ${h.speed}</small><small>${esc(h.skills.map(k=>k.name).join(" / "))}</small>${button(s.heroes[h.id]?"Recruited":h.rarity*12+" dust","attune",{id:h.id},!!s.heroes[h.id]||s.resources.dust<h.rarity*12,"small")}</div></article>`).join("")}</div>`)}`;
   }
   function battlePage(){
-    const b=s.battle,id=B.current(s),h=H[id],unit=b.units[b.index],foes=B.foesAlive(b);if(!foes.some(e=>e.id===target))target=foes[0]?.id;
-    const reg=W.region(s.seed,b.kind==="dungeon"?W.dungeon(s.seed,s.run.id).region:b.info.region),d=s.run?W.dungeon(s.seed,s.run.id):null;
-    const units=b.units.map((v,i)=>{const hero=H[v.id],u=s.heroes[v.id],st=B.stats(s,v.id);return `<article class="fighter ${id===v.id?"acting":""} ${u.hp<=0?"fallen":""}" style="--hero:${hero.color}"><div class="fighter-art">${A.portrait(hero)}${v.shield?`<span class="shield">◈ ${fmt(v.shield)}</span>`:""}${v.guard?'<span class="shield">GUARD</span>':""}</div><b>${hero.name}</b><small>Lv ${u.level} · ${hero.type} · SPD ${st.speed}</small>${progress(u.hp,st.hp)}<small>${fmt(u.hp)}/${fmt(st.hp)} HP</small><div class="sp">${Array.from({length:5},(_,j)=>`<i class="${j<v.sp?"filled":""}"></i>`).join("")}<small>${v.sp}/5 SP</small></div><div class="row wrap">${v.haste?tag("Haste"):""}${v.buff?tag("ATK up"):""}${v.fortify?tag("DEF up"):""}${v.regen?tag("Regen"):""}${v.taunt?tag("Taunt"):""}${v.weak?tag("Weak"):""}${v.slow?tag("Slow"):""}${v.burn?tag("Burn"):""}${v.poison?tag("Poison"):""}</div></article>`;}).join("");
-    const enemies=b.foes.map(e=>`<button type="button" class="enemy-card ${e.id===target?"targeted":""} ${e.hp<=0?"fallen":""}" data-act="target" data-id="${esc(e.id)}" ${e.hp<=0?"disabled":""} style="--enemy:${reg.biome.accent}">${A.enemy({...e,element:e.type},reg.biome.accent)}<b>${esc(e.name)}</b><small>Lv ${e.level} · ${e.type} · SPD ${e.speed}</small>${progress(e.hp,e.maxHp,"enemy")}<small>${fmt(e.hp)} / ${fmt(e.maxHp)}</small><div class="row wrap">${e.expose?tag("Exposed"):""}${e.stun?tag("Stunned"):""}${e.burn?tag("Burn"):""}${e.poison?tag("Poison"):""}${e.weak?tag("Weakened"):""}${e.slow?tag("Slowed"):""}${e.boss?tag("Boss","gold"):""}</div></button>`).join("");
-    const weak=B.living(s).slice().sort((a,z)=>s.heroes[a].hp/B.stats(s,a).hp-s.heroes[z].hp/B.stats(s,z).hp)[0];if(!s.party.includes(ally))ally=weak;
-    return `${heading(d?esc(d.name):b.kind==="boss"?"Wandering boss":"Wild encounter",d?`Dungeon Lv ${d.level} · ${C.difficulties[d.difficulty].name} · Floor ${s.run.floor}/${d.floors}`:`${reg.biome.name} · Turn-based combat`,"COMBAT")}<section class="panel battle-panel"><div class="row spread"><div class="row wrap">${tag("Round "+b.round,"gold")}${tag(h.name+"'s turn","green")}${b.foes.some(e=>e.boss&&e.hp>0)&&b.round%3===0?tag("Boss sweep this round","danger"):""}</div>${button(d?"Abandon dungeon":"Retreat","retreat",{},false,"small danger")}</div><div class="initiative"><span class="eyebrow">TURN ORDER</span><div class="initiative-track">${b.order.map((entry,i)=>`<div class="${entry.side} ${i===b.cursor?"current":i<b.cursor?"acted":""}"><b>${esc(entry.side==="hero"?name(entry.id):b.foes.find(e=>e.id===entry.id)?.name)}</b><small>SPD ${entry.speed}</small></div>`).join("")}</div></div><div class="battle-arena" style="--region:${reg.biome.accent}">${A.landscape(reg.biome)}<div class="battle-side">${units}</div><div class="versus">VS</div><div class="battle-side foes">${enemies}</div></div><div class="action-panel"><div class="row spread"><div><div class="eyebrow">CHOOSE AN ACTION</div><h2>${h.name} · ${unit.sp}/5 SP</h2></div><label class="tiny">Healing target<select id="ally-target">${s.party.map(x=>`<option value="${x}" ${x===ally?"selected":""}>${name(x)} · ${fmt(s.heroes[x].hp)} HP</option>`).join("")}</select></label></div><div class="action-grid">${button("1 · Normal attack<small>+"+(h.trait==="chargeNormal"?2:1)+" SP</small>","fight",{kind:"normal"},false,"primary")}${h.skills.map((sk,i)=>button(`${i+2} · ${esc(sk.name)}<small>${sk.cost} SP · ${esc(sk.desc)}</small>`,"fight",{kind:"skill"+i},unit.sp<sk.cost)).join("")}${button("4 · Guard<small>Reduce incoming damage · +1 SP</small>","fight",{kind:"guard"})}</div><div class="row wrap">${button("Auto one action","auto-turn",{},false,"small")}<small>Click an enemy to target it. All heroes and enemies act in descending speed order. Haste and slow change the next round.</small></div></div><div class="combat-log">${b.log.slice(-7).reverse().map(x=>`<p>${esc(x)}</p>`).join("")}</div></section>${section("Party condition","HP remains after combat. SP and shields reset at each encounter.",partyMini())}`;
+    const frame=player.frame,view=frame?.view||B.snapshot(s);
+    return battleRenderer.battlePage(s,view,{frame,busy:player.busy,pending,target,rate:player.rate});
   }
+  function resultPage(){return battleRenderer.resultPage(s,s.battleResult);}
   function campPage(){
     const d=W.dungeon(s.seed,s.run.id);return `${heading(esc(d.name),`Floor ${s.run.floor}/${d.floors} completed · ${C.difficulties[d.difficulty].name}`,"DUNGEON REST POINT")}<section class="panel dungeon-camp"><div class="floor-track">${Array.from({length:d.floors},(_,i)=>`<div class="${i<s.run.floor?"cleared":i===s.run.floor?"next":""}"><span>${i<s.run.floor?"✓":i===s.run.floor?"◆":"◇"}</span><small>Floor ${i+1}</small></div>`).join("")}</div><h2>Catch your breath</h2><p>Use carried healing supplies before the next encounter. Leaving loses this attempt's progress and all unbanked rewards.</p>${partyMini()}${supplies()}<div class="row wrap">${button("Continue to floor "+(s.run.floor+1),"next-floor",{},false,"primary")}${button("Abandon dungeon","retreat",{},false,"danger")}</div></section>`;
   }
@@ -140,22 +161,29 @@
     return `${heading("Journal & atlas","Discovered towns and dungeons remain known even outside vision.","EXPEDITION RECORD")}<div class="two-col">${section("Active quests","Turn in at the original town. Idle runs do not advance quests.",active.length?active.map(q=>questCard(q,"active")).join(""):"<p>No accepted quests.</p>")}${section("Discovered places","Inspect a location on the map; you still need to travel there.",known.map(p=>`<article class="list-item"><div><b>${p.kind==="town"?"♜":"◆"} ${esc(p.name)}</b><small>(${p.q}, ${p.r}) · ${p.kind==="town"?"Town tier "+p.tier:"Lv "+p.level+" · "+C.difficulties[p.difficulty].name+(s.conquered[p.id]?" · Conquered":"")} · ${W.dist(s.pos,p)} hexes away</small></div>${button("Locate","locate",{q:p.q,r:p.r},false,"small")}</article>`).join(""))}</div>${section("Recent events","World and expedition history",`<div class="journal">${s.log.map(x=>`<p>${esc(x)}</p>`).join("")}</div>`)}`;
   }
   function settingsPage(){
-    return `${heading("Camp & settings","Free, local-first, no energy, paid draws or artificial active-play delays.","SYSTEMS")} ${section("How to play","The new exploration-first game loop.",`<div class="guide"><p><b>Explore:</b> move one hex at a time. Your vision is five hexes plus the highest living scout passive. Towns and dungeons stay marked; enemies, gathering events and wandering bosses are only visible in current sight. World events change every 12 moves; bosses move every 3. Living heroes recover 0.4% HP per movement (some passives add more).</p><p><b>Fight:</b> each hero has separate HP and SP. Use normal attacks, two unique skills, and guard. Speed determines interleaved hero and enemy turns. Basic attacks are always free and generate SP. Eight affinities form a pentad and a separate triad. HP persists; SP resets each encounter.</p><p><b>Town:</b> spend gold to restore the party, swap your formation, craft learned recipes at an appropriate station tier, trade, or accept a quest. Boards refresh every 20 minutes; accepted quests never expire.</p><p><b>Dungeons:</b> level controls baseline stats; difficulty controls strength independently of the generated floor count (2–6). Finish the entire dungeon in one run to bank its rewards. Use consumables between floors. Retreating or defeat resets the run. A defeated party is rescued to its last town at minimum 20% HP.</p><p><b>Idle:</b> choose conquered dungeons, start the queue, and watch the expedition. One idle clear per 5 minutes gives 4% of the active gold/material/XP rewards. No Fate, gear, recipes or quest progress. Offline time counts only when idle is running. Active actions stop it.</p></div>`)}${section("Affinity reference","Damage modifiers: row attacks column.",affinityGuide())}${section("Save & display","This new version uses a separate save slot from the previous game.",`<div class="row wrap">${button("Export save","export",{},false,"primary")}${button("Import save","import")}${button(compact?"Full view":"Compact view","compact")}${button("New world","reset",{},false,"danger")}</div><input id="import-file" type="file" accept=".json,application/json" hidden><p class="hint">World seed: ${s.seed}. Saves preserve explored fog, party HP, in-progress battles, dungeon floors and idle queues.</p>`)}`;
+    return `${heading("Camp & settings","Free, local-first, no energy, paid draws or artificial active-play delays.","SYSTEMS")} ${section("How to play","The new exploration-first game loop.",`<div class="guide"><p><b>Explore:</b> move one hex at a time. Your vision is five hexes plus the highest living scout passive. Towns and dungeons stay marked; enemies, gathering events and wandering bosses are only visible in current sight. World events change every 12 moves; bosses move every 3. Living heroes recover 0.4% HP per movement (some passives add more). Each hex advances the world clock 30 minutes. From 20:00 to 06:00, open-world enemies have 12% more HP, attack and defense. Towns, dungeons and idle are unaffected.</p><p><b>Fight:</b> each hero has separate HP and SP. Use normal attacks, two unique skills, and guard. Speed determines interleaved hero and enemy turns. Basic attacks are always free and generate SP. Eight affinities form a pentad and a separate triad. HP persists; SP resets each encounter. Choose a single-target action then click the highlighted enemy or ally; watch the action replay, and acknowledge the battle report before returning to exploration.</p><p><b>Town:</b> spend gold to restore the party, swap your formation, craft learned recipes at an appropriate station tier, trade, or accept a quest. Boards refresh every 20 minutes; accepted quests never expire.</p><p><b>Dungeons:</b> level controls baseline stats; difficulty controls strength independently of the generated floor count (2–6). Finish the entire dungeon in one run to bank its rewards. Use consumables between floors. Retreating or defeat resets the run. A defeated party is rescued to its last town at minimum 20% HP.</p><p><b>Idle:</b> choose conquered dungeons, start the queue, and watch the expedition. One idle clear per 5 minutes gives 4% of the active gold/material/XP rewards. No Fate, gear, recipes or quest progress. Offline time counts only when idle is running. Active actions stop it.</p></div>`)}${section("Affinity reference","Damage modifiers: row attacks column.",affinityGuide())}${section("Save & display","This new version uses a separate save slot from the previous game.",`<div class="row wrap">${button("Export save","export",{},false,"primary")}${button("Import save","import")}${button(compact?"Full view":"Compact view","compact")}${button("New world","reset",{},false,"danger")}</div><input id="import-file" type="file" accept=".json,application/json" hidden><p class="hint">World seed: ${s.seed}. Saves preserve explored fog, party HP, in-progress battles, dungeon floors and idle queues.</p>`)}`;
   }
   function render(){
     document.body.classList.toggle("compact",compact&&tab==="idle");
-    const locked=!!s.battle||!!s.run||!s.starter;
-    document.querySelectorAll("[data-tab]").forEach(el=>{el.classList.toggle("active",!locked&&el.dataset.tab===tab||locked&&el.dataset.tab==="map");el.disabled=!s.starter||locked&&el.dataset.tab!=="map";});
-    $("page").innerHTML=!s.starter?starterPage():s.battle?battlePage():s.run?campPage():({map:mapPage,town:townPage,crew:crewPage,summon:summonPage,idle:idlePage,journal:journalPage,settings:settingsPage}[tab]||mapPage)();
+    const locked=player.busy||!!s.battleResult||!!s.battle||!!s.run||!s.starter;
+    document.querySelectorAll("[data-tab]").forEach(el=>{el.classList.toggle("active",!locked&&el.dataset.tab===tab||locked&&el.dataset.tab==="map");el.disabled=!s.starter||player.busy||!!s.battleResult||locked&&el.dataset.tab!=="map";});
+    $("page").innerHTML=!s.starter?starterPage():player.busy?battlePage():s.battleResult?resultPage():s.battle?battlePage():s.run?campPage():({map:mapPage,town:townPage,crew:crewPage,summon:summonPage,idle:idlePage,journal:journalPage,settings:settingsPage}[tab]||mapPage)();
     boardEpoch=Math.floor(Date.now()/C.boardMs);hud();
   }
-  function go(next){if(!s.starter||s.battle||s.run)return;tab=next;if(next==="map"&&!camera)camera={...s.pos};if(next==="idle")idleSelection=null;render();}
+  function go(next){if(!s.starter||player.busy||s.battleResult||s.battle||s.run)return;tab=next;if(next==="map"&&!camera)camera={...s.pos};if(next==="idle")idleSelection=null;render();}
   function tile(q,r){
-    if(!s.starter||s.battle||s.run)return;selected={q,r};
-    if(W.dist(s.pos,{q,r})===1){if(G.move(s,q,r)){camera={...s.pos};selected={...s.pos};target=null;ally=null;if(G.townHere(s))tab="town";else tab="map";save();}}
+    if(!s.starter||player.busy||s.battleResult||s.battle||s.run)return;selected={q,r};
+    if(W.dist(s.pos,{q,r})===1){
+      const {value,frames}=B.capture(s,()=>G.move(s,q,r));
+      if(value){camera={...s.pos};selected={...s.pos};target=null;ally=null;tab=G.townHere(s)?"town":"map";playCombatFrames(frames);return;}
+    }
     render();
   }
   function act(kind,d){
+    if(kind==="battle-speed"){player.setRate(player.rate===1?2:1);render();return;}
+    if(kind==="skip-animation"){player.skip();return;}
+    if(player.busy)return;
+    if(s.battleResult&&kind!=="continue-battle")return;
     G.advanceIdle(s);let ok=true;
     switch(kind){
       case "starter":ok=G.chooseStarter(s,d.id);if(ok){chosen=d.id;tab="town";}break;
@@ -166,12 +194,25 @@
       case "zoom":zoom=zoom===5?8:12;break;
       case "zoom-in":zoom=zoom===12?8:5;break;
       case "locate":camera={q:Number(d.q),r:Number(d.r)};selected={...camera};tab="map";break;
-      case "enter":ok=G.startDungeon(s);target=null;ally=null;break;
-      case "next-floor":ok=G.nextFloor(s);target=null;ally=null;break;
-      case "retreat":if(s.run&&!confirm("Abandon this dungeon? All floor progress and unbanked rewards will be lost."))return;ok=G.retreat(s);tab="map";camera={...s.pos};break;
-      case "target":target=d.id;render();return;
-      case "fight":ally=$("ally-target")?.value||ally;ok=B.act(s,d.kind,target,ally);if(!s.battle){tab="map";camera={...s.pos};selected={...s.pos};ally=null;}break;
-      case "auto-turn":ok=B.auto(s);if(!s.battle){tab="map";camera={...s.pos};selected={...s.pos};ally=null;}break;
+      case "enter":performCombat(()=>G.startDungeon(s));return;
+      case "next-floor":performCombat(()=>G.nextFloor(s));return;
+      case "continue-battle":{
+        const result=s.battleResult;if(!G.acknowledgeBattleResult(s))return;
+        pending=null;target=null;ally=null;camera={...s.pos};selected={...s.pos};tab=result.outcome==="defeat"?"town":"map";break;
+      }
+      case "retreat":if(s.run&&!confirm("Abandon this dungeon? All floor progress and unbanked rewards will be lost."))return;pending=null;target=null;ally=null;ok=G.retreat(s);tab="map";camera={...s.pos};break;
+      case "target":{
+        if(!s.battle?.foes.some(e=>e.id===d.id&&e.hp>0))return;
+        if(pending?.type==="enemy"){const action=pending.action;performCombat(()=>B.act(s,action,d.id));return;}
+        if(!pending){target=d.id;render();}return;
+      }
+      case "ally-target":{
+        if(pending?.type!=="ally"||!s.party.includes(d.id)||(!pending.revive&&s.heroes[d.id].hp<=0))return;
+        const action=pending.action;performCombat(()=>B.act(s,action,null,d.id));return;
+      }
+      case "cancel-target":pending=null;target=null;ally=null;render();return;
+      case "fight":requestAction(d.kind);return;
+      case "auto-turn":performCombat(()=>B.auto(s));return;
       case "item":ok=G.useItem(s,d.id,$("item-target")?.value);break;
       case "heal":ok=G.healTown(s);break;
       case "assign":ok=G.assign(s,d.id,Number(d.slot));break;
@@ -196,9 +237,11 @@
     }
     if(!ok)toast("That action is unavailable. Check your location, resources or SP.");save();render();
   }
+  // A missing or replaced image must never make a character unplayable.
+  document.addEventListener("error",e=>{if(e.target?.classList?.contains("portrait-image"))e.target.remove();},true);
   document.addEventListener("click",e=>{const t=e.target.closest("[data-tab],[data-act],.hex[data-q]");if(!t||t.disabled)return;if(t.dataset.tab)go(t.dataset.tab);else if(t.dataset.act)act(t.dataset.act,t.dataset);else tile(Number(t.dataset.q),Number(t.dataset.r));});
   document.addEventListener("change",async e=>{const el=e.target,d=el.dataset;
-    if(el.id==="import-file"&&el.files.length){try{const imported=G.deserialize(await el.files[0].text());if(!confirm("Replace current progress with this save?"))return;s=imported;camera={...s.pos};selected={...s.pos};tab="map";results=[];idleSelection=null;save();render();toast("Save imported.");}catch(err){toast("Invalid save: "+err.message);}return;}
+    if(el.id==="import-file"&&el.files.length){try{const imported=G.deserialize(await el.files[0].text());if(!confirm("Replace current progress with this save?"))return;s=imported;camera={...s.pos};selected={...s.pos};tab="map";results=[];idleSelection=null;pending=null;target=null;ally=null;save();render();toast("Save imported.");}catch(err){toast("Invalid save: "+err.message);}return;}
     if(d.change==="filter-type"||d.change==="filter-role"||d.change==="filter-owned"){if(d.change==="filter-type")filterType=el.value;if(d.change==="filter-role")filterRole=el.value;if(d.change==="filter-owned")filterOwned=el.checked;filterPage=0;render();return;}
     if(d.change==="equip"){G.advanceIdle(s);if(!G.equip(s,d.id,el.value||null,d.slot))toast("Cannot equip now.");save();render();}
     if(d.change==="idle-select"){if(el.checked)idleSelection.add(el.value);else idleSelection.delete(el.value);}
@@ -206,6 +249,8 @@
     if(el.id==="ally-target")ally=el.value;
   });
   document.addEventListener("keydown",e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))return;if(e.target.closest?.(".hex")&&["Enter"," "].includes(e.key)){e.preventDefault();tile(Number(e.target.dataset.q),Number(e.target.dataset.r));return;}
+    if(player.busy||s.battleResult)return;
+    if(e.key==="Escape"&&pending){e.preventDefault();act("cancel-target",{});return;}
     if(s.battle&&["1","2","3","4"].includes(e.key)){e.preventDefault();act("fight",{kind:{1:"normal",2:"skill0",3:"skill1",4:"guard"}[e.key]});return;}
     if(s.starter&&tab==="map"&&!s.run&&!s.battle){const dir={d:[1,0],e:[1,-1],w:[0,-1],a:[-1,0],q:[-1,1],x:[0,1]}[e.key.toLowerCase()];if(dir){e.preventDefault();tile(s.pos.q+dir[0],s.pos.r+dir[1]);}}
   });
@@ -217,7 +262,7 @@
       if(cycles)$("idle-totals").innerHTML=idleTotals();
     }
     if($("board-timer"))$("board-timer").textContent=timeText(C.boardMs-now%C.boardMs);
-    if(tab==="town"&&!s.battle&&!s.run&&Math.floor(now/C.boardMs)!==boardEpoch&&!$("page").contains(document.activeElement))render();
+    if(tab==="town"&&!player.busy&&!s.battleResult&&!s.battle&&!s.run&&Math.floor(now/C.boardMs)!==boardEpoch&&!$("page").contains(document.activeElement))render();
     if(cycles)hud();if(now-lastSave>4000)save();
   }
   window.addEventListener("pagehide",()=>{G.advanceIdle(s);save();});
