@@ -77,7 +77,7 @@
   const mastery=(data,level,suffix)=>({name:data[0]+suffix,effect:data[1],power:data[2],cost:data[3],desc:data[4],unlock:level});
   // Continuous initiative balancing: role baseline plus affinity and individual variance.
   const speeds=[91,111,98,115,86,106,100,83,104,96,118,94,97,92,110];
-  const affinitySpeed=[0,0,-1,3,-2,-2,1,1];
+  const affinitySpeed=[1,0,0,-2,-3,-1,-3,0]; // tempo/control affinities pay a small speed tradeoff
   const balance={
     pierce:[2.15,3,"Strike, ignoring 75% of defense."],
     aoe:[1.45,4,"Hit every living enemy."],

@@ -19,7 +19,7 @@
   }
   function enemy(seed,biome,level,id,factor=1,boss=false){
     const m=scale(level),n=L.world.hash(seed,id,"species")%biome.enemies.length,name=boss?biome.boss:biome.enemies[n],type=boss?biome.type:biome.enemyTypes[n];
-    const hp=Math.round(88*m*factor*(boss?2.25:1)),atk=Math.round(22*m*factor*(boss?1.24:1));
+    const hp=Math.round(96*m*factor*(boss?3.6:1)),atk=Math.round(24*m*factor*(boss?1.36:1));
     return {id,name,type,level,hp,maxHp:hp,atk,def:Math.round(4*m*factor),speed:88+L.world.hash(seed,id,"speed")%17+Math.min(10,Math.floor((level-1)*.25))+(boss?2:0),boss,expose:0,stun:0,weak:0,slow:0,burn:0,burnPower:0,poison:0,poisonPower:0};
   }
   const living=s=>s.party.filter(id=>s.heroes[id]?.hp>0),foesAlive=b=>b.foes.filter(e=>e.hp>0);
@@ -309,7 +309,7 @@
   }
   function auto(s){
     const b=s.battle,id=current(s);if(!b||!id)return false;const h=H[id],u=unit(s,id),weak=living(s).slice().sort((a,z)=>s.heroes[a].hp/stats(s,a).hp-s.heroes[z].hp/stats(s,z).hp)[0],hurt=s.heroes[weak].hp/stats(s,weak).hp<.65,dead=s.party.find(x=>s.heroes[x].hp<=0),e=foesAlive(b).slice().sort((a,z)=>a.hp-z.hp)[0];
-    for(const i of [0,1]){const sk=activeSkills(s,id)[i],f=sk.effect;if(sk.cost>u.sp)continue;if(["heal","healAll","regen","revive","cleanse","triage","purge","regenAll"].includes(f)&&!hurt&&!(f==="revive"&&dead)&&!((f==="cleanse"||f==="purge")&&b.units.some(x=>x.weak||x.slow||x.burn||x.poison)))continue;if(["ward","fortify","intercept"].includes(f)&&b.units.some(x=>x.shield>stats(s,x.id).hp*.15))continue;if(f==="charge"&&(s.party.length<2||b.units.every(x=>x.id===id||x.sp>=4)))continue;if((f==="buffAll"||f==="rally")&&u.buff)continue;if(f==="hasteAll"&&b.units.every(x=>x.haste>1||s.heroes[x.id].hp<=0))continue;if(f==="accelerate"){const best=b.units.filter(x=>s.heroes[x.id].hp>0&&!x.haste).sort((a,z)=>stats(s,z.id).atk-stats(s,a.id).atk)[0];if(!best||s.party.length<2)continue;return act(s,"skill"+i,e.id,best.id);}return act(s,"skill"+i,e.id,f==="revive"&&dead?dead:weak);}
+    for(const i of [0,1]){const sk=activeSkills(s,id)[i],f=sk.effect;if(sk.cost>u.sp)continue;if(["heal","healAll","regen","revive","cleanse","triage","purge","regenAll"].includes(f)&&!hurt&&!(f==="revive"&&dead)&&!((f==="cleanse"||f==="purge")&&b.units.some(x=>x.weak||x.slow||x.burn||x.poison)))continue;if(["ward","fortify","intercept"].includes(f)&&b.units.some(x=>x.shield>stats(s,x.id).hp*.15))continue;if(f==="charge"&&(living(s).length<2||b.units.every(x=>x.id===id||s.heroes[x.id].hp<=0||x.sp>=4)))continue;if((f==="buffAll"||f==="rally")&&u.buff)continue;if(f==="hasteAll"&&b.units.every(x=>x.haste>0||s.heroes[x.id].hp<=0))continue;if(f==="stun"&&(e.boss||e.stun||e.stunResist))continue;if(f==="accelerate"){const best=b.units.filter(x=>s.heroes[x.id].hp>0&&!x.haste).sort((a,z)=>stats(s,z.id).atk-stats(s,a.id).atk)[0];if(!best||s.party.length<2)continue;return act(s,"skill"+i,e.id,best.id);}return act(s,"skill"+i,e.id,f==="revive"&&dead?dead:weak);}
     return act(s,"normal",e.id,weak);
   }
   L.combat={stats,affinity,enemy,make,current,order,living,foesAlive,heal,act,auto,settle,snapshot,emit,capture,targetKind,allSkills,normalizeLoadout,activeSkills,enemyProfile,chooseEnemyTargets,GAUGE,effectiveSpeed,normalGain,basicDescription,advanceMeters,forecast,restoreBattle,sweepDue,shiftMeter};

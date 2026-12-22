@@ -50,14 +50,14 @@
   function startWorldBattle(s,a){
     const reg=W.region(s.seed,a.region),boss=a.kind==="boss",level=a.level,clock=W.clock(s);
     s.battleResult=null;
-    const count=boss?1:a.count||1,factor=(boss?1.32:a.training?.78:reg.ring===0?.95:1.02)*clock.factor;
+    const count=boss?1:a.count||1,factor=(boss?1.32:a.training?.72:reg.ring===0?.95:1.02)*clock.factor;
     s.battle=B.make(s,boss?"boss":"world",{...a,clock},Array.from({length:count},(_,i)=>B.enemy(s.seed,reg.biome,level,a.id+":"+i,factor,boss)));
     B.settle(s);
   }
   function floorEnemies(s,d,floor){
     const reg=W.region(s.seed,d.region),diff=C.difficulties[d.difficulty],factor=diff.factor*(1+(floor-1)*.055),final=floor===d.floors;
     const tutorial=d.region==="0,0"&&d.id.endsWith(":0"),count=tutorial?(final?2:1):final||d.difficulty===2?3:2;
-    return Array.from({length:count},(_,i)=>{const e=B.enemy(s.seed,reg.biome,d.level,d.id+":"+floor+":"+i,factor*(i===0&&final?1.08:.88)*(tutorial?.76:1),final&&i===0);if(final&&i===0)e.name=d.name+" Guardian";return e;});
+    return Array.from({length:count},(_,i)=>{const e=B.enemy(s.seed,reg.biome,d.level,d.id+":"+floor+":"+i,factor*(i===0&&final?1.08:.88)*(tutorial?(final&&i===0?.66:.76):1),final&&i===0);if(final&&i===0)e.name=d.name+" Guardian";return e;});
   }
   function startDungeon(s){
     const d=dungeonHere(s);if(!d||!B.living(s).length)return false;stopIdle(s);
