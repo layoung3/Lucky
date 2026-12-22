@@ -4,8 +4,8 @@
     for(const group of [C.pentad,C.triad]){
       const i=group.indexOf(a),j=group.indexOf(b);if(i<0||j<0)continue;
       const d=(j-i+group.length)%group.length;if(!d)return 1;
-      // Directed perimeter and star: clockwise one is mild, clockwise two is strong.
-      if(group.length===5)return [1,1.10,1.20,.80,.90][d];
+      // Directed perimeter and star: clockwise one is +10%, clockwise two is +5%.
+      if(group.length===5)return [1,1.10,1.05,.95,.90][d];
       return d===1?1.15:.85;
     }return 1;
   }

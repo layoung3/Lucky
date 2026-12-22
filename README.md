@@ -32,7 +32,7 @@ Each hero has a free normal attack that generates 1 SP (2 for Duelists), two spe
 
 ### Affinity rules
 
-The pentad follows Ember → Tide → Verdant → Volt → Frost → Ember. An attacker deals +10% damage to the next type around the pentagon, +20% to the type two steps ahead (star), −20% three steps ahead, and −10% four steps ahead. The separate triad follows Iron → Aether → Umbral → Iron, with +15% against the next type and −15% against the previous type. Same type and cross-group are neutral. Both parties use the same matrix. Camp includes a complete interactive-reference table. Four biomes each have three enemy species with varied affinities; all eight types occur.
+The pentad follows Ember → Tide → Verdant → Volt → Frost → Ember. An attacker deals +10% damage to the next type around the pentagon, +5% to the type two steps ahead (star), −5% three steps ahead, and −10% four steps ahead. The separate triad follows Iron → Aether → Umbral → Iron, with +15% against the next type and −15% against the previous type. Same type and cross-group are neutral. Both parties use the same matrix. Camp includes a complete interactive-reference table. Four biomes each have three enemy species with varied affinities; all eight types occur.
 
 ### Characters
 
