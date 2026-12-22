@@ -52,5 +52,48 @@
     const p=t.poi,raw=p.name||"",safe=raw.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),width=Math.max(34,Math.min(106,raw.length*4.1+10));
     return `<g class="place-label" transform="translate(${x} ${y+14})"><rect x="${-width/2}" y="0" width="${width}" height="11" rx="2" fill="#111e30" fill-opacity=".92" stroke="${conquered?"#97cda2":p.kind==="town"?"#d9b87a":"#aa99d7"}" stroke-width=".65"/><text y="7.7" text-anchor="middle" fill="#f1e4c6" font-size="6.7" font-weight="600">${safe}</text></g>`;
   }
-  L.cartography={defs,tile,marker,placeLabel};
+  const zoomLevels=[5,8,12,18,26,38,54,80];
+  function zoomStep(value,delta){
+    if(delta>0)return zoomLevels.find(x=>x>value)||value;
+    return zoomLevels.slice().reverse().find(x=>x<value)||value;
+  }
+  function fitKnown(s){
+    const W=L.world,known=Object.keys(s.known).filter(k=>s.known[k]).map(k=>{const [q,r]=W.parse(k);return {q,r};});
+    if(!known.length)return {camera:{...s.pos},zoom:5};
+    let q0=Infinity,q1=-Infinity,r0=Infinity,r1=-Infinity;
+    for(const p of known){q0=Math.min(q0,p.q);q1=Math.max(q1,p.q);r0=Math.min(r0,p.r);r1=Math.max(r1,p.r);}
+    const camera={q:Math.round((q0+q1)/2),r:Math.round((r0+r1)/2)};
+    let radius=5;for(const p of known)radius=Math.max(radius,W.dist(camera,p)+1);
+    return {camera,zoom:radius};
+  }
+  function viewport(s,camera,zoom){
+    const W=L.world;
+    if(zoom<18)return W.range(camera,zoom);
+    // At atlas scale, render charted cells only instead of generating huge
+    // arrays of empty unknown hexes. All remembered POIs remain available.
+    return Object.keys(s.known).filter(k=>s.known[k]).map(k=>{const [q,r]=W.parse(k);return {q,r};}).filter(p=>W.dist(camera,p)<=zoom);
+  }
+  function regionEdges(s,t,x,y,radius){
+    if(!t.known)return "";
+    const W=L.world,parts=[];
+    for(let i=0;i<6;i++){
+      const [dq,dr]=W.dirs[i],q=t.q+dq,r=t.r+dr;
+      if(!s.known[W.key(q,r)]||W.regionId(q,r)===t.region)continue;
+      // Each shared edge drawn once, on its lower lexicographic coordinate.
+      if(q<t.q||q===t.q&&r<t.r)continue;
+      const a=-i*Math.PI/3,p1=a-Math.PI/6,p2=a+Math.PI/6;
+      parts.push(`M${(x+radius*Math.cos(p1)).toFixed(2)} ${(y+radius*Math.sin(p1)).toFixed(2)}L${(x+radius*Math.cos(p2)).toFixed(2)} ${(y+radius*Math.sin(p2)).toFixed(2)}`);
+    }
+    return parts.length?`<path class="region-boundary" d="${parts.join(" ")}" fill="none"/>`:"";
+  }
+  function regionLabel(reg,x,y,zoom){
+    const name=reg.biome.name,sz=Math.min(3,Math.max(.8,zoom/16)),width=Math.max(72,name.length*5.6+10);
+    return `<g class="region-label" transform="translate(${x} ${y-17}) scale(${sz})"><rect x="${-width/2}" y="-11" width="${width}" height="25" rx="3" fill="#101c31" fill-opacity=".95" stroke="${reg.biome.accent}" stroke-width=".9"/><text text-anchor="middle" y="-1" font-size="8.2" font-weight="700" fill="#f4dfb3">${name}</text><text text-anchor="middle" y="9" font-size="7.7" fill="#e7edf3">LV ${reg.min}–${reg.max} · ${reg.id}</text></g>`;
+  }
+  function overviewTile(t,x,y){
+    if(!t.known)return "";
+    const sign=t.terrain==="grove"?use("map-tree",-6,-10,12,18):t.terrain==="rock"?use("map-mountain",-12,-9,24,19):t.terrain==="water"?'<path d="M-12 -3Q-6 -6 0 -3T12 -3M-12 5Q-6 2 0 5T12 5" stroke="#b4d8e1" fill="none" stroke-width="1.4"/>':'<circle r="2.1" fill="#c6d39d" opacity=".75"/>';
+    return `<g class="terrain-art atlas-terrain" transform="translate(${x} ${y})">${sign}</g>`;
+  }
+  L.cartography={defs,tile,marker,placeLabel,zoomLevels,zoomStep,fitKnown,viewport,regionEdges,regionLabel,overviewTile};
 })(globalThis.Lucky ||= {});

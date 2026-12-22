@@ -20,7 +20,7 @@
     return options;
   }
   function normalizeFocuses(s,id){
-    const u=s.heroes[id];if(!u)return [];
+    const u=s.heroes[id];if(!u||!u.rank)return [];
     const valid=new Set(focusOptions(s,id).map(x=>x.id)),rank=clamp(Math.floor(u.rank||0),0,C.maxAwakening);
     return Array.from({length:rank},(_,i)=>valid.has(u.focuses?.[i])?u.focuses[i]:"balanced");
   }

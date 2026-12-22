@@ -114,5 +114,15 @@
     "ash": "artwork/backgrounds/battle/ash.svg",
     "mist": "artwork/backgrounds/battle/mist.svg",
     "dungeon": "artwork/backgrounds/battle/dungeon.svg"
+  },
+  "ui": {
+    "regions": {
+      "wood": "artwork/ui/region-wood.svg",
+      "stone": "artwork/ui/region-stone.svg",
+      "ash": "artwork/ui/region-ash.svg",
+      "mist": "artwork/ui/region-mist.svg"
+    },
+    "compass": "artwork/ui/atlas-compass.svg",
+    "echo": "artwork/ui/echo-attunement.svg"
   }
 };
