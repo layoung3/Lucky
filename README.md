@@ -1,4 +1,4 @@
-# Lucky — Hex Frontier (v0.4.0)
+# Lucky — Hex Frontier (v0.5.0)
 
 A free local-first, single-player exploration and tactical gacha RPG. Version 0.4 introduces an illustrated artwork library, animated combat playback, explicit target selection, persistent victory/defeat reports, and a day/night cycle. The 120-character roster, starter tutorial, speed-based combat, independent dungeon lengths, and eight affinities remain intact.
 
@@ -14,16 +14,16 @@ Visit http://127.0.0.1:4173. No dependencies, accounts, purchases, or external n
 
 ## First adventure: Alderwatch
 
-Choose exactly one of four companions: Leon Hart (Iron Vanguard), Reina Ashford (Ember Duelist), Nerissa Hale (Tide Medic), or Hana Ishikawa (Volt Scout). Your world starts in Alderwatch, with no Fate, a little gold, and healing supplies. Starter choices are permanent for the world. Guaranteed level-1 practice encounters are at (1,0), (2,0), (0,1), and (-1,1); the Copperwood starting region has gentler normal encounters. Win two encounters, use the earned Fate to draw twice, and return to town to assign the new recruits to the empty slots. The first two summons guarantee undiscovered characters while respecting rarity odds. There are no forced tutorial timers. Rootvault at (3,0) is a two-floor introductory dungeon. Build a stronger team before venturing to harder regions.
+Choose exactly one of four companions: Leon Hart (Iron Vanguard), Reina Ashford (Ember Duelist), Nerissa Hale (Tide Medic), or Hana Ishikawa (Volt Scout). Your world starts in Alderwatch, with no Fate, a little gold, and healing supplies. Starter choices are permanent for the world. Guaranteed level-1 practice encounters are at (1,0), (2,0), (0,1), and (-1,1); the Copperwood starting region has gentler normal encounters. Accept Training patrol and First provisions at the town board, win two practice encounters and gather four materials west of town, turn in both quests for one Fate each, and draw twice. Return to town to assign recruits. The first two summons guarantee undiscovered characters while respecting rarity odds. There are no forced tutorial timers. Rootvault at (3,0) is a two-floor introductory dungeon. Build a stronger team before venturing to harder regions.
 
 ## World and town systems
 
 - Seeded procedural axial hex world. Fixed 13×13 regions: the starting zone is level 1–4, each ring adds four levels. Enemies do not scale to your party.
 - Default vision is five hexes; the highest living scout passive adds two. Previously explored terrain and static POIs remain visible; live enemy and gathering events are visible only within vision.
-- Step to adjacent hexes by clicking, or D/E/W/A/Q/X. Pan, zoom and center; Journal locates known towns and dungeons. Dynamic events refresh every 12 moves. Wandering bosses move on a three-step schedule until defeated. The starter town and practice tiles are protected from bosses.
+- Step to adjacent hexes by clicking, or D/E/W/A/Q/X. Pan, zoom and center; Journal locates known towns and dungeons. Sparse activities reroll independently with an approximately 8% per-step chance, and wandering bosses have a 30% chance of moving one hex each step. Most regions have one dungeon; a second appears in 12% of nonstarter regions. Existing discovered dungeon POIs are preserved on migration. The starter town and practice tiles are protected from bosses.
 - World time starts at 08:00 on Day 1 and advances 30 game minutes with each hex movement (48 moves per day). From 20:00 to 06:00, roaming enemies and wandering bosses have 12% more base HP, attack and defense; speed and rewards are unchanged. Towns, dungeons, idle, and waiting do not advance or depend on the world clock. The map and combat screens display the phase.
-- Living heroes recover 0.4% of max HP per world step (0.8% for Alchemists); fractions accumulate and fallen heroes are not revived. No walking recovery inside dungeons. The town inn restores the whole active party for gold, including fallen heroes. Formation changes, crafting, selling and salvage require town. Crafting tiers correspond to the region.
-- Town boards offer regional hunt, gather and dungeon quests, refreshed every 20 minutes. Accepted quests persist; turn in at the issuing town. This is the only real-time gate on active gameplay.
+- Living heroes recover 0.15% of max HP per world step (0.30% for Alchemists); fractions accumulate and fallen heroes are not revived. No walking recovery inside dungeons. The town inn restores the whole active party for gold, including fallen heroes. Formation changes, crafting, selling and salvage require town. Crafting tiers correspond to the region.
+- Alderwatch begins with three postings; other towns begin with one. Every dawn (06:00), each visited town has a 50% chance of adding one posting, with at most three available and accepted quests combined. Offers and accepted quests persist. Turn in at the issuing town for stored XP and Fate; distribute stored XP from Crew.
 
 ## Combat
 
@@ -47,7 +47,7 @@ Idle: select one or more previously conquered dungeons. One simulated clear per 
 
 ## Summons and crafting
 
-Earn all Fate through active combat, full dungeon clears, boss victories and quest rewards. Permanent 65% rare, 27% epic, 8% legendary banner; guaranteed legendary on the 30th draw without one. First two draws guarantee new recruits; duplicates grant awakening echoes and Echo dust, which can directly recruit any undiscovered character. No time-limited banners or premium currencies. Gear drops from combat and is crafted in town; learn recipes from bosses and dungeons. Gear can be equipped outside combat/dungeons. Eleven recipes include consumables, armor, weapons and charms; charms can add speed. Character XP levels automatically.
+Earn Fate from quest turn-ins (1 for hunt/gather, 2 for dungeon), first dungeon conquests (2/3/4 by difficulty) and at-level Veteran/Nightmare repeat clears (1). Routine enemies, bosses and idle never grant Fate. Permanent 65% rare, 27% epic, 8% legendary banner; guaranteed legendary on the 30th draw without one. First two draws guarantee new recruits; duplicates grant awakening echoes and Echo dust, which can directly recruit any undiscovered character. No time-limited banners or premium currencies. Gear drops from combat and is crafted in town; learn recipes from bosses and dungeons. Gear can be equipped outside combat/dungeons. Recipes include flat-value healing consumables (higher tiers require higher-tier towns and more materials), armor, weapons and charms. Combat XP falls off when a character is above an encounter's level and reaches zero at a five-level gap. Quest XP is banked and assigned to any recruited hero.
 
 ## Code and tests
 
@@ -65,7 +65,7 @@ npm test
 - tests/engine.test.js: deterministic engine regression tests.
 - server.js: optional dependency-free local server.
 
-Keep stable IDs within save versions and add migration logic when changing them. This version intentionally starts a new world because the roster and battle format changed. The roster is modular to make future additions and bespoke kits maintainable. Full graphical browser QA, skill balance across large teams and longer campaigns, and bespoke high-detail art remain future work. No cloud saves or multiplayer.
+Keep stable IDs within save versions and add migration logic when changing them. Version 0.5 migrates existing v3 saves in place, preserving progress, roster, currency and discovered dungeons. The roster is modular to make future additions and bespoke kits maintainable. Full graphical browser QA, skill balance across large teams and longer campaigns, and bespoke high-detail art remain future work. No cloud saves or multiplayer.
 
 ## Artwork library (v0.4)
 

@@ -22,7 +22,7 @@
     ["reaper","Reaper","Night Hunter",165,51,7,108,"killSP","Recover 2 SP upon defeating an enemy.","Final Cut","execute",1.9,3,"Double skill damage below 35% enemy HP."],
     ["oracle","Oracle","Fate Reader",170,37,8,102,"healing","Healing and shields created are 15% stronger.","Second Breath","revive",2,3,"Revive a fallen ally or heal a living one."],
     ["trickster","Trickster","Phantom",150,44,6,143,"evade","Every third incoming attack deals 60% less.","Broken Rhythm","stun",1.55,3,"Damage and skip a foe's next action."],
-    ["alchemist","Alchemist","Remedy Maker",183,37,9,92,"trailHeal","Recover an extra 0.4% max HP per world step.","Restorative Mist","regen",1.45,2,"Heal a chosen ally and apply regeneration."],
+    ["alchemist","Alchemist","Remedy Maker",183,37,9,92,"trailHeal","Recover an extra 0.15% max HP per world step.","Restorative Mist","regen",1.45,2,"Heal a chosen ally and apply regeneration."],
     ["berserker","Berserker","Bloodbound",210,51,8,97,"lowHP","Below 50% HP, deal 25% extra damage.","Red Reckoning","sacrifice",3.1,3,"Heavy damage; spend 8% own max HP without self-KO."],
     ["warden","Warden","Hex Warden",200,39,12,88,"shieldStrike","Deal 15% more damage while shielded.","Null Seal","cleanse",1.5,2,"Heal, cleanse and shield a chosen ally."],
     ["ranger","Ranger","Wind Rider",167,46,7,126,"advantage","Positive affinity advantage is 8 percentage points stronger.","Twin Arrows","double",1.15,2,"Strike twice, applying defense separately."]
@@ -59,17 +59,21 @@
     {id:"mist",name:"Astral Marsh",color:"#7e84ab",dark:"#30354c",accent:"#bab5ea",material:"crystal",type:"Aether",enemyTypes:["Aether","Tide","Umbral"],enemies:["Mist Wisp","Mirror Hound","Void Mote"],boss:"The Starless Herald",towns:["Moonfen","Glasswater","Starcross"],dungeons:["Mirror Crypt","Fallen Observatory","Dreamwell"]}
   ];
   const recipes=[
-    {id:"tonic",name:"Field Tonic",tier:1,kind:"item",item:"tonic",cost:{gold:18,wood:3},desc:"Restore 35% HP to a living hero."},
-    {id:"salve",name:"Camp Salve",tier:1,kind:"item",item:"salve",cost:{gold:32,wood:4,ore:2},desc:"Restore 20% HP to all living heroes."},
+    {id:"tonic",name:"Field Tonic",tier:1,kind:"item",item:"tonic",cost:{gold:30,wood:4},desc:"Restore 45 HP to one living hero."},
+    {id:"salve",name:"Camp Salve",tier:1,kind:"item",item:"salve",cost:{gold:48,wood:6,ore:3},desc:"Restore 25 HP to each living hero."},
     {id:"blade",name:"Wayfarer Blade",tier:1,kind:"gear",slot:"weapon",stats:{atk:9},cost:{gold:42,ore:5},desc:"+9 ATK per tier."},
     {id:"mail",name:"Trail Mail",tier:1,kind:"gear",slot:"armor",stats:{def:5,hp:18},cost:{gold:45,wood:4,ore:4},desc:"+5 DEF and +18 HP per tier."},
     {id:"charm",name:"Lodestar Charm",tier:1,kind:"gear",slot:"charm",stats:{hp:35,atk:3,speed:4},cost:{gold:48,crystal:3,wood:3},desc:"+35 HP, +3 ATK and +4 SPD."},
-    {id:"elixir",name:"Dawn Elixir",tier:2,kind:"item",item:"elixir",cost:{gold:65,ember:4,crystal:3},desc:"Revive one fallen hero at 40% HP, or heal 60%."},
+    {id:"elixir",name:"Dawn Elixir",tier:2,kind:"item",item:"elixir",cost:{gold:105,ember:6,crystal:5},desc:"Restore 90 HP or revive a fallen hero with 65 HP."},
+    {id:"tonic2",name:"Greater Tonic",tier:2,kind:"item",item:"tonic2",cost:{gold:75,wood:7,ore:5},desc:"Restore 100 HP to one living hero."},
+    {id:"tonic3",name:"Royal Tonic",tier:3,kind:"item",item:"tonic3",cost:{gold:150,wood:12,ember:8,crystal:5},desc:"Restore 220 HP to one living hero."},
+    {id:"tonic4",name:"Astral Tonic",tier:4,kind:"item",item:"tonic4",cost:{gold:300,wood:20,ember:12,crystal:12},desc:"Restore 450 HP to one living hero."},
+    {id:"salve2",name:"Greater Salve",tier:3,kind:"item",item:"salve2",cost:{gold:180,wood:12,ore:9,crystal:7},desc:"Restore 120 HP to each living hero."},
     {id:"fang",name:"Furnace Fang",tier:2,kind:"gear",slot:"weapon",stats:{atk:15,pierce:.15},cost:{gold:85,ember:6,ore:5},desc:"High ATK and armor penetration."},
     {id:"mantle",name:"Pearl Mantle",tier:2,kind:"gear",slot:"armor",stats:{hp:48,def:7},cost:{gold:90,wood:6,crystal:4},desc:"Heavy health and defense."},
     {id:"prism",name:"Timekeeper Prism",tier:3,kind:"gear",slot:"charm",stats:{atk:7,hp:20,sp:1,speed:9},cost:{gold:130,crystal:9,ore:5},desc:"Extra starting SP, speed and combat stats."},
     {id:"aegis",name:"Root Crown Aegis",tier:3,kind:"gear",slot:"armor",stats:{def:12,hp:65},cost:{gold:140,wood:10,ore:7},desc:"Superior protection for dungeon delving."},
     {id:"star",name:"Starforged Edge",tier:4,kind:"gear",slot:"weapon",stats:{atk:22,pierce:.25},cost:{gold:200,crystal:12,ember:8},desc:"Exceptional armor penetration."}
   ];
-  L.content={heroes,H:Object.fromEntries(heroes.map(x=>[x.id,x])),biomes,B:Object.fromEntries(biomes.map(x=>[x.id,x])),recipes,R:Object.fromEntries(recipes.map(x=>[x.id,x])),starterRecipes:["tonic","salve","blade","mail","charm"],materials:["wood","ore","ember","crystal"],resources:{gold:"Gold",fate:"Fate",dust:"Echo dust",wood:"Timber",ore:"Ore",ember:"Ember",crystal:"Crystal"},items:{tonic:"Field Tonic",salve:"Camp Salve",elixir:"Dawn Elixir"},slots:["weapon","armor","charm"],starters,pentad,triad,typeColors,difficulties:[{name:"Delve",factor:1.18},{name:"Veteran",factor:1.45},{name:"Nightmare",factor:1.85}],trailHeal:.004,boardMs:20*60*1000,idleMs:5*60*1000,idleRate:.04,saveVersion:3};
+  L.content={heroes,H:Object.fromEntries(heroes.map(x=>[x.id,x])),biomes,B:Object.fromEntries(biomes.map(x=>[x.id,x])),recipes,R:Object.fromEntries(recipes.map(x=>[x.id,x])),starterRecipes:["tonic","salve","blade","mail","charm","tonic2","tonic3","tonic4","salve2"],materials:["wood","ore","ember","crystal"],resources:{gold:"Gold",fate:"Fate",dust:"Echo dust",xpBank:"Stored XP",wood:"Timber",ore:"Ore",ember:"Ember",crystal:"Crystal"},items:{tonic:"Field Tonic",salve:"Camp Salve",elixir:"Dawn Elixir",tonic2:"Greater Tonic",tonic3:"Royal Tonic",tonic4:"Astral Tonic",salve2:"Greater Salve"},consumables:{tonic:{heal:45},salve:{heal:25,all:true},elixir:{heal:90,revive:65},tonic2:{heal:100},tonic3:{heal:220},tonic4:{heal:450},salve2:{heal:120,all:true}},slots:["weapon","armor","charm"],starters,pentad,triad,typeColors,difficulties:[{name:"Delve",factor:1.18},{name:"Veteran",factor:1.45},{name:"Nightmare",factor:1.85}],trailHeal:.0015,questDawnChance:.50,worldRevision:2,idleMs:5*60*1000,idleRate:.04,saveVersion:3};
 })(globalThis.Lucky ||= {});

@@ -41,7 +41,7 @@ test("one-hit victory captures action, impact and end and actual rewards",()=>{
   assert.deepEqual(frames.map(f=>f.type),["action","damage","end"]);
   assert.equal(frames[0].view.foes[0].hp,1);
   assert.equal(frames[1].amount,1);assert.equal(frames[1].view.foes[0].hp,0);
-  assert.equal(s.battleResult.outcome,"victory");assert.equal(s.battleResult.resources.fate,1);
+  assert.equal(s.battleResult.outcome,"victory");assert.equal(s.battleResult.resources.fate,undefined);
   assert.equal(s.battleResult.resources.gold,s.resources.gold-before.gold);
   assert.equal(s.battleResult.xp[0].id,id);assert.ok(s.battleResult.xp[0].amount>0);
   assert.equal(s.battleResult.view.foes[0].hp,0);
