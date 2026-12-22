@@ -45,9 +45,39 @@
     ["Julian Reyes","Milo Seabrook","Rosalie Green","Ayame Kisaragi","Finn Larsen","Avery Stone","Nova Sinclair","Zara Nox"]
   ];
   const starters=["vanguard-iron","duelist-ember","medic-tide","scout-volt"],hair=["#26313f","#7e473b","#d7c4aa","#8b789c","#455b71","#a75f56","#b7b9c4","#475b52","#cfa56d","#6a4c78","#362f3d","#ce8d83"],skin=["#f4d9c7","#e8bb9e","#f1c9ae","#c88f72","#a97961","#f0d9d4","#d9a788","#b98a76"];
+  // Advanced skills are sidegrades, not a third and fourth action slot.
+  // Index order and unlock levels are save-stable.
+  const roleMastery=[
+    ["Citadel Stance","intercept",1.9,3,"Guard, shield yourself and taunt all single-target attackers."],
+    ["Moonstep","riposte",1.9,2,"Strike and immediately enter guard stance."],
+    ["Emergency Protocol","triage",1.7,3,"Restore HP and shield the chosen living ally."],
+    ["Ambush Signal","markAll",.8,3,"Strike every enemy and expose them."],
+    ["Siege Breaker","pierce",2.6,3,"Concentrate artillery on one target, ignoring 75% defense."],
+    ["Silent Sabotage","rendAll",1.05,3,"Damage every enemy and weaken their attacks."],
+    ["Quickening Chorus","hasteAll",0,3,"Hasten every living ally for the next three rounds."],
+    ["Hold the Gate","intercept",2.2,3,"Guard, create a powerful personal shield and draw enemy fire."],
+    ["Blood Requiem","transfusion",1.75,3,"Strike and heal the most injured ally for half the damage dealt."],
+    ["Circle of Dawn","purge",1.15,4,"Heal every living ally and remove burn, poison, slow and weakness."],
+    ["Phantom Encore","riposte",1.65,2,"Strike and enter guard stance to evade retaliation."],
+    ["Aromatic Sanctuary","regenAll",.85,3,"Heal the party and apply three rounds of regeneration."],
+    ["Last Stand","vengeance",1.7,3,"Deal bonus damage proportional to missing HP, up to +100%."],
+    ["Sigil of Refuge","triage",1.9,3,"Restore HP and shield a chosen living ally."],
+    ["Pinning Volley","markAll",.95,3,"Hit and expose all enemies for your allies."]
+  ];
+  const affinityMastery=[
+    ["Phoenix Brand","transfusion",1.8,3,"Strike and restore the weakest ally by half the damage dealt."],
+    ["Tidal Refuge","triage",1.8,3,"Heal and shield one living ally."],
+    ["Thornstorm","markAll",1,3,"Strike and expose every living enemy."],
+    ["Thunder Cadence","hasteAll",0,3,"Grant party-wide haste for three rounds."],
+    ["Glacial Shatter","rendAll",1.15,3,"Hit every enemy and reduce its attack."],
+    ["Iron Bastion","intercept",1.8,3,"Guard, shield yourself and taunt incoming attacks."],
+    ["Starwell","rally",0,4,"Give other living allies 2 SP and a temporary attack buff."],
+    ["Eclipse Reversal","vengeance",1.65,3,"Deal up to double damage based on your missing HP."]
+  ];
+  const mastery=(data,level,suffix)=>({name:data[0]+suffix,effect:data[1],power:data[2],cost:data[3],desc:data[4],unlock:level});
   const heroes=kits.flatMap((k,i)=>types.map((t,j)=>{
     const id=k[0]+"-"+t[0].toLowerCase(),starter=starters.includes(id),rarity=starter?3:(i*3+j*5)%10<5?3:(i*3+j*5)%10<8?4:5, female=starter?[false,true,true,true][starters.indexOf(id)]:(i*7+j*3)%5<3;
-    return {id,name:names[i][j],title:k[2]+" of "+t[0],rarity,role:k[1],type:t[0],element:t[0],color:t[1],hp:k[3]+(starter?35:0)+((j%3)-1)*6,atk:k[4]+(starter?4:0)+((j%4)-1)*2,def:k[5]+(starter?2:0)+(j%3),speed:k[6]+((j*7+i)%11)-5,trait:k[7],vision:k[7]==="scout"?2:0,passive:k[8],desc:k[8],skills:[{name:k[9],effect:k[10],power:k[11],cost:k[12],desc:k[13]},{name:t[4]+" · "+["Oath","Dance","Remedy","Trail","Salvo","Scheme","Chorus","Aegis","Requiem","Vision","Ruse","Elixir","Fury","Seal","Volley"][i],effect:t[5],power:t[6],cost:t[7],desc:t[8]}],portrait:{female,skin:skin[(i*3+j)%skin.length],hair:(i+j)%3===0?t[2]:hair[(i*5+j*7)%hair.length],eye:t[3],style:(i*3+j)%8,outfit:i%6,accessory:(i+j*2)%7,mark:(i*8+j),accent:t[1]}};
+    return {id,name:names[i][j],title:k[2]+" of "+t[0],rarity,role:k[1],type:t[0],element:t[0],color:t[1],hp:k[3]+(starter?35:0)+((j%3)-1)*6,atk:k[4]+(starter?4:0)+((j%4)-1)*2,def:k[5]+(starter?2:0)+(j%3),speed:k[6]+((j*7+i)%11)-5,trait:k[7],vision:k[7]==="scout"?2:0,passive:k[8],desc:k[8],skills:[{name:k[9],effect:k[10],power:k[11],cost:k[12],desc:k[13]},{name:t[4]+" · "+["Oath","Dance","Remedy","Trail","Salvo","Scheme","Chorus","Aegis","Requiem","Vision","Ruse","Elixir","Fury","Seal","Volley"][i],effect:t[5],power:t[6],cost:t[7],desc:t[8]}],advancedSkills:[mastery(roleMastery[i],5," · "+t[0]),mastery(affinityMastery[j],12," · "+k[1])],portrait:{female,skin:skin[(i*3+j)%skin.length],hair:(i+j)%3===0?t[2]:hair[(i*5+j*7)%hair.length],eye:t[3],style:(i*3+j)%8,outfit:i%6,accessory:(i+j*2)%7,mark:(i*8+j),accent:t[1]}};
   }));
   return {heroes,starters,pentad:types.slice(0,5).map(t=>t[0]),triad:types.slice(5).map(t=>t[0]),typeColors:Object.fromEntries(types.map(t=>[t[0],t[1]]))};
 })();

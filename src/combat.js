@@ -41,12 +41,21 @@
     tape=[];
     try{const value=run();return {value,frames:tape.slice()};}finally{tape=null;}
   }
-  const enemyEffects=new Set(["hit","pierce","stun","expose","burn","poison","slow","haste","weaken","taunt","execute","drain","sacrifice","double"]);
-  const allyEffects=new Set(["heal","revive","fortify","regen","cleanse"]);
+  const enemyEffects=new Set(["hit","pierce","stun","expose","burn","poison","slow","haste","weaken","taunt","execute","drain","sacrifice","double","riposte","transfusion","vengeance"]);
+  const allyEffects=new Set(["heal","revive","fortify","regen","cleanse","triage"]);
+  const allSkills=h=>[...h.skills.map(k=>({...k,unlock:1})),...(h.advancedSkills||[])];
+  function normalizeLoadout(s,id){
+    const h=H[id],u=s.heroes[id];if(!h||!u)return [0,1];
+    const pool=allSkills(h),valid=n=>Number.isInteger(n)&&pool[n]&&u.level>=pool[n].unlock;
+    const preferred=Array.isArray(u.loadout)?u.loadout:[0,1],out=[];
+    for(const n of [...preferred,0,1])if(valid(n)&&!out.includes(n)&&out.length<2)out.push(n);
+    return out;
+  }
+  function activeSkills(s,id){const h=H[id];return h?normalizeLoadout(s,id).map(i=>allSkills(h)[i]):[];}
   function targetKind(s,action){
     if(action==="normal")return "enemy";
     if(action==="guard")return "none";
-    const h=H[current(s)],sk=h?.skills[Number(action.slice(-1))];
+    const sk=activeSkills(s,current(s))[Number(action.slice(-1))];
     return enemyEffects.has(sk?.effect)?"enemy":allyEffects.has(sk?.effect)?"ally":"none";
   }
   function line(b,msg){b.log.push(msg);if(b.log.length>14)b.log.shift();}
@@ -77,14 +86,36 @@
     emit(s,"damage",{actorId:id,actorSide:"hero",targetId:e.id,targetSide:"enemy",amount:actual,affinity:adv>1?"Advantage":adv<1?"Resist":"",label:e.hp<=0?"Defeated":"Impact"});
     return actual;
   }
+  // Deterministic target profiles make formation matter without a guaranteed
+  // left-to-right queue. Re-evaluate at each enemy action, after taunts/heals.
+  function enemyProfile(s,e){
+    if(e.boss)return "balanced";
+    return e.profile||["balanced","hunter","disruptor"][L.world.hash(s.seed,e.id,"target-profile")%3];
+  }
+  function chooseEnemyTargets(s,e){
+    const b=s.battle,all=living(s);if(!all.length)return [];
+    if(e.boss&&b.round%3===0)return all;
+    const taunts=all.filter(id=>unit(s,id).taunt>0),pool=taunts.length?taunts:all,profile=enemyProfile(s,e);
+    const weights=pool.map(id=>{
+      const u=s.heroes[id],v=unit(s,id),h=H[id],a=stats(s,id),slot=s.party.indexOf(id);
+      let weight=[1.6,1,.85][slot]||1;
+      if(["Vanguard","Sentinel"].includes(h.role))weight*=1.65;
+      if(profile==="hunter")weight*=.7+2.8*(1-u.hp/a.hp);
+      if(profile==="disruptor")weight*=.7+.36*v.sp;
+      return weight;
+    });
+    let roll=L.world.roll(s.seed,b.info.id||"",e.id,b.round,b.seq,"target")*weights.reduce((a,n)=>a+n,0);
+    for(let i=0;i<pool.length;i++){roll-=weights[i];if(roll<0)return [pool[i]];}
+    return [pool[pool.length-1]];
+  }
   function enemyTurn(s,e){
     const b=s.battle;if(!e||e.hp<=0)return;
     for(const tag of ["burn","poison"])if(e[tag]&&e.hp>0){const n=Math.min(e.hp,e[tag+"Power"]);e.hp-=n;line(b,e.name+" takes "+n+" "+tag+" damage.");e[tag]--;emit(s,"damage",{targetId:e.id,targetSide:"enemy",amount:n,label:tag==="burn"?"Burn":"Poison"});}
     if(e.hp<=0)return;
     if(e.stun){e.stun--;line(b,e.name+" is stunned.");emit(s,"status",{targetId:e.id,targetSide:"enemy",label:"Stunned · turn skipped"});}
     else{
-      const all=living(s),taunt=all.find(id=>unit(s,id).taunt),sweep=e.boss&&b.round%3===0,targets=sweep?all:[taunt||all[0]];
-      emit(s,"action",{actorId:e.id,actorSide:"enemy",targetId:targets[0],targetSide:"hero",label:e.name+" · "+(sweep?"Sweeping strike":"Attack"),effect:"attack"});
+      const sweep=e.boss&&b.round%3===0,targets=chooseEnemyTargets(s,e);
+      emit(s,"action",{actorId:e.id,actorSide:"enemy",targetId:targets[0],targetSide:"hero",label:e.name+" · "+(sweep?"Sweeping strike":"Attack → "+(H[targets[0]]?.name||"party")),effect:"attack"});
       for(const id of targets){if(!id)continue;
         const u=s.heroes[id],v=unit(s,id),a=stats(s,id),h=H[id];let n=Math.max(1,Math.round(e.atk*(sweep?.8:1)*(e.weak?.75:1)*affinity(e.type,h.type)-a.def*(v.fortify?1.35:1)));
         if(v.guard)n=Math.max(1,Math.round(n*.4));v.hitCount++;if(h.trait==="evade"&&v.hitCount%3===0)n=Math.max(1,Math.round(n*.4));
@@ -120,7 +151,7 @@
     if(action==="normal"){emit(s,"action",{actorId:id,actorSide:"hero",targetId:e.id,targetSide:"enemy",label:h.name+" · Normal attack",effect:"attack"});u.guard=false;damage(s,id,e,a.atk);gain(u,h.trait==="chargeNormal"?2:1);b.last="attack";}
     else if(action==="guard"){emit(s,"action",{actorId:id,actorSide:"hero",label:h.name+" · Guard",effect:"guard"});u.guard=true;gain(u,1);if(h.trait==="guardShield")shield(s,id,a.hp*.1);line(b,h.name+" guards and gains 1 SP.");emit(s,"status",{targetId:id,targetSide:"hero",label:"Guard · +1 SP"});b.last="guard";}
     else if(action==="skill0"||action==="skill1"){
-      const sk=h.skills[Number(action.slice(-1))];if(u.sp<sk.cost)return false;const tk=targetKind(s,action);emit(s,"action",{actorId:id,actorSide:"hero",targetId:tk==="enemy"?e.id:tk==="ally"?friend:null,targetSide:tk==="enemy"?"enemy":tk==="ally"?"hero":null,label:h.name+" · "+sk.name,effect:"skill"});u.guard=false;gain(u,-sk.cost);line(b,h.name+" uses "+sk.name+".");const p=a.atk*sk.power,restore=p*(h.trait==="healing"?1.15:1);
+      const sk=activeSkills(s,id)[Number(action.slice(-1))];if(!sk||u.sp<sk.cost)return false;const tk=targetKind(s,action);emit(s,"action",{actorId:id,actorSide:"hero",targetId:tk==="enemy"?e.id:tk==="ally"?friend:null,targetSide:tk==="enemy"?"enemy":tk==="ally"?"hero":null,label:h.name+" · "+sk.name,effect:"skill"});u.guard=false;gain(u,-sk.cost);line(b,h.name+" uses "+sk.name+".");const p=a.atk*sk.power,restore=p*(h.trait==="healing"?1.15:1);
       switch(sk.effect){
         case "hit":damage(s,id,e,p);break;
         case "pierce":damage(s,id,e,p,.75);break;
@@ -146,10 +177,21 @@
         case "sacrifice":s.heroes[id].hp=Math.max(1,s.heroes[id].hp-Math.round(a.hp*.08));damage(s,id,e,p);break;
         case "cleanse":heal(s,recipient,restore);shield(s,recipient,restore*.55);unit(s,recipient).weak=0;unit(s,recipient).slow=0;unit(s,recipient).burn=0;unit(s,recipient).poison=0;break;
         case "double":damage(s,id,e,p);damage(s,id,e,p);break;
+        case "intercept":u.guard=true;shield(s,id,restore);u.taunt=3;break;
+        case "riposte":damage(s,id,e,p);u.guard=true;break;
+        case "triage":heal(s,recipient,restore);shield(s,recipient,restore*.55);break;
+        case "markAll":alive.forEach(x=>{x.expose=3;damage(s,id,x,p);});break;
+        case "rendAll":alive.forEach(x=>{damage(s,id,x,p);x.weak=3;});break;
+        case "hasteAll":living(s).forEach(x=>unit(s,x).haste=4);break;
+        case "transfusion":heal(s,weak,damage(s,id,e,p)*.5*(h.trait==="healing"?1.15:1));break;
+        case "purge":living(s).forEach(x=>{heal(s,x,restore);const v=unit(s,x);for(const k of ["weak","slow","burn","poison"])v[k]=0;});break;
+        case "regenAll":living(s).forEach(x=>{heal(s,x,restore);const v=unit(s,x);v.regen=3;v.regenPower=Math.round(restore*.35);});break;
+        case "vengeance":damage(s,id,e,p*(2-s.heroes[id].hp/a.hp));break;
+        case "rally":living(s).forEach(x=>{if(x!==id)gain(unit(s,x),2);unit(s,x).buff=4;});break;
         default:throw Error("Unknown skill effect "+sk.effect);
       }
-      const statusLabel={stun:"Stunned",expose:"Exposed",burn:"Burn",poison:"Poison",slow:"Slowed",weaken:"Weakened",haste:"Haste",taunt:"Taunt",buffAll:"Party attack up",fortify:"Defense up",regen:"Regeneration",cleanse:"Cleansed",charge:"SP restored",ward:"Party shield"}[sk.effect];
-      if(statusLabel){const foe=["stun","expose","burn","poison","slow","weaken"].includes(sk.effect),allyTarget=["fortify","regen","cleanse"].includes(sk.effect);
+      const statusLabel={stun:"Stunned",expose:"Exposed",burn:"Burn",poison:"Poison",slow:"Slowed",weaken:"Weakened",haste:"Haste",taunt:"Taunt",buffAll:"Party attack up",fortify:"Defense up",regen:"Regeneration",cleanse:"Cleansed",charge:"SP restored",ward:"Party shield",intercept:"Guard · Taunt",riposte:"Guard",triage:"Triage",markAll:"Party exposed",rendAll:"Foes weakened",hasteAll:"Party haste",purge:"Party cleansed",regenAll:"Party regeneration",rally:"Party rallied"}[sk.effect];
+      if(statusLabel){const foe=["stun","expose","burn","poison","slow","weaken"].includes(sk.effect),allyTarget=["fortify","regen","cleanse","triage"].includes(sk.effect);
         if(!foe||e.hp>0)emit(s,"status",{targetId:foe?e.id:allyTarget?recipient:id,targetSide:foe?"enemy":"hero",label:statusLabel});}
       b.last="skill";
     }else return false;
@@ -157,8 +199,8 @@
   }
   function auto(s){
     const b=s.battle,id=current(s);if(!b||!id)return false;const h=H[id],u=unit(s,id),weak=living(s).slice().sort((a,z)=>s.heroes[a].hp/stats(s,a).hp-s.heroes[z].hp/stats(s,z).hp)[0],hurt=s.heroes[weak].hp/stats(s,weak).hp<.65,dead=s.party.find(x=>s.heroes[x].hp<=0),e=foesAlive(b).slice().sort((a,z)=>a.hp-z.hp)[0];
-    for(const i of [0,1]){const sk=h.skills[i],f=sk.effect;if(sk.cost>u.sp)continue;if(["heal","healAll","regen","revive","cleanse"].includes(f)&&!hurt&&!(f==="revive"&&dead)&&!(f==="cleanse"&&b.units.some(x=>x.weak||x.slow||x.burn||x.poison)))continue;if(["ward","fortify"].includes(f)&&b.units.some(x=>x.shield>stats(s,x.id).hp*.15))continue;if(f==="charge"&&(s.party.length<2||b.units.every(x=>x.id===id||x.sp>=4)))continue;if(f==="buffAll"&&u.buff)continue;return act(s,"skill"+i,e.id,f==="revive"&&dead?dead:weak);}
+    for(const i of [0,1]){const sk=activeSkills(s,id)[i],f=sk.effect;if(sk.cost>u.sp)continue;if(["heal","healAll","regen","revive","cleanse","triage","purge","regenAll"].includes(f)&&!hurt&&!(f==="revive"&&dead)&&!((f==="cleanse"||f==="purge")&&b.units.some(x=>x.weak||x.slow||x.burn||x.poison)))continue;if(["ward","fortify","intercept"].includes(f)&&b.units.some(x=>x.shield>stats(s,x.id).hp*.15))continue;if(f==="charge"&&(s.party.length<2||b.units.every(x=>x.id===id||x.sp>=4)))continue;if((f==="buffAll"||f==="rally")&&u.buff)continue;if(f==="hasteAll"&&b.units.every(x=>x.haste>1||s.heroes[x.id].hp<=0))continue;return act(s,"skill"+i,e.id,f==="revive"&&dead?dead:weak);}
     return act(s,"normal",e.id,weak);
   }
-  L.combat={stats,affinity,enemy,make,current,order,living,foesAlive,heal,act,auto,settle,snapshot,emit,capture,targetKind};
+  L.combat={stats,affinity,enemy,make,current,order,living,foesAlive,heal,act,auto,settle,snapshot,emit,capture,targetKind,allSkills,normalizeLoadout,activeSkills,enemyProfile,chooseEnemyTargets};
 })(globalThis.Lucky ||= {});
