@@ -15,7 +15,7 @@
     const dungeons=[];
     for(let i=0;i<2;i++){
       let pos=i===0?{...dunPos}:shift("dungeon2");
-      while([town,...dungeons].some(p=>p.q===pos.q&&p.r===pos.r))pos.q=pos.q>=center.q+5?center.q-5:pos.q+1;
+      while([town,...dungeons].some(p=>p.q===pos.q&&p.r===pos.r)||(ring===0&&i>0&&[[1,0],[2,0],[0,1],[-1,1]].some(([q,r])=>q===pos.q&&r===pos.r)))pos.q=pos.q>=center.q+5?center.q-5:pos.q+1;
       const difficulty=ring===0&&i===0?0:hash(seed,id,i,"difficulty")%3;
       const floors=ring===0&&i===0?2:2+hash(seed,id,i,"length")%5;
       dungeons.push({kind:"dungeon",id:"dungeon:"+id+":"+i,...pos,region:id,name:ring===0&&i===0?"Rootvault":pick(biome.dungeons,seed,id,i,"name")+" · "+(i+1),level:ring===0&&i===0?2:min+hash(seed,id,i,"level")%4,difficulty,floors,tier});

@@ -47,7 +47,7 @@
   const starters=["vanguard-iron","duelist-ember","medic-tide","scout-volt"],hair=["#26313f","#7e473b","#d7c4aa","#8b789c","#455b71","#a75f56","#b7b9c4","#475b52","#cfa56d","#6a4c78","#362f3d","#ce8d83"],skin=["#f4d9c7","#e8bb9e","#f1c9ae","#c88f72","#a97961","#f0d9d4","#d9a788","#b98a76"];
   const heroes=kits.flatMap((k,i)=>types.map((t,j)=>{
     const id=k[0]+"-"+t[0].toLowerCase(),starter=starters.includes(id),rarity=starter?3:(i*3+j*5)%10<5?3:(i*3+j*5)%10<8?4:5, female=starter?[false,true,true,true][starters.indexOf(id)]:(i*7+j*3)%5<3;
-    return {id,name:names[i][j],title:k[2]+" of "+t[0],rarity,role:k[1],type:t[0],element:t[0],color:t[1],hp:k[3]+(starter?35:0)+((j%3)-1)*6,atk:k[4]+(starter?4:0)+((j%4)-1)*2,def:k[5]+(starter?2:0)+(j%3),speed:k[6]+((j*7+i)%11)-5,trait:k[7],vision:k[7]==="scout"?2:0,passive:k[8],desc:k[8],skills:[{name:k[9],effect:k[10],power:k[11],cost:k[12],desc:k[13]},{name:t[4],effect:t[5],power:t[6],cost:t[7],desc:t[8]}],portrait:{female,skin:skin[(i*3+j)%skin.length],hair:(i+j)%3===0?t[2]:hair[(i*5+j*7)%hair.length],eye:t[3],style:(i*3+j)%8,outfit:i%6,accessory:(i+j*2)%7,mark:(i*8+j),accent:t[1]}};
+    return {id,name:names[i][j],title:k[2]+" of "+t[0],rarity,role:k[1],type:t[0],element:t[0],color:t[1],hp:k[3]+(starter?35:0)+((j%3)-1)*6,atk:k[4]+(starter?4:0)+((j%4)-1)*2,def:k[5]+(starter?2:0)+(j%3),speed:k[6]+((j*7+i)%11)-5,trait:k[7],vision:k[7]==="scout"?2:0,passive:k[8],desc:k[8],skills:[{name:k[9],effect:k[10],power:k[11],cost:k[12],desc:k[13]},{name:t[4]+" · "+["Oath","Dance","Remedy","Trail","Salvo","Scheme","Chorus","Aegis","Requiem","Vision","Ruse","Elixir","Fury","Seal","Volley"][i],effect:t[5],power:t[6],cost:t[7],desc:t[8]}],portrait:{female,skin:skin[(i*3+j)%skin.length],hair:(i+j)%3===0?t[2]:hair[(i*5+j*7)%hair.length],eye:t[3],style:(i*3+j)%8,outfit:i%6,accessory:(i+j*2)%7,mark:(i*8+j),accent:t[1]}};
   }));
   return {heroes,starters,pentad:types.slice(0,5).map(t=>t[0]),triad:types.slice(5).map(t=>t[0]),typeColors:Object.fromEntries(types.map(t=>[t[0],t[1]]))};
 })();
@@ -63,11 +63,11 @@
     {id:"salve",name:"Camp Salve",tier:1,kind:"item",item:"salve",cost:{gold:32,wood:4,ore:2},desc:"Restore 20% HP to all living heroes."},
     {id:"blade",name:"Wayfarer Blade",tier:1,kind:"gear",slot:"weapon",stats:{atk:9},cost:{gold:42,ore:5},desc:"+9 ATK per tier."},
     {id:"mail",name:"Trail Mail",tier:1,kind:"gear",slot:"armor",stats:{def:5,hp:18},cost:{gold:45,wood:4,ore:4},desc:"+5 DEF and +18 HP per tier."},
-    {id:"charm",name:"Lodestar Charm",tier:1,kind:"gear",slot:"charm",stats:{hp:35,atk:3},cost:{gold:48,crystal:3,wood:3},desc:"+35 HP and +3 ATK per tier."},
+    {id:"charm",name:"Lodestar Charm",tier:1,kind:"gear",slot:"charm",stats:{hp:35,atk:3,speed:4},cost:{gold:48,crystal:3,wood:3},desc:"+35 HP, +3 ATK and +4 SPD."},
     {id:"elixir",name:"Dawn Elixir",tier:2,kind:"item",item:"elixir",cost:{gold:65,ember:4,crystal:3},desc:"Revive one fallen hero at 40% HP, or heal 60%."},
     {id:"fang",name:"Furnace Fang",tier:2,kind:"gear",slot:"weapon",stats:{atk:15,pierce:.15},cost:{gold:85,ember:6,ore:5},desc:"High ATK and armor penetration."},
     {id:"mantle",name:"Pearl Mantle",tier:2,kind:"gear",slot:"armor",stats:{hp:48,def:7},cost:{gold:90,wood:6,crystal:4},desc:"Heavy health and defense."},
-    {id:"prism",name:"Timekeeper Prism",tier:3,kind:"gear",slot:"charm",stats:{atk:7,hp:20,sp:1},cost:{gold:130,crystal:9,ore:5},desc:"Extra starting SP and combat stats."},
+    {id:"prism",name:"Timekeeper Prism",tier:3,kind:"gear",slot:"charm",stats:{atk:7,hp:20,sp:1,speed:9},cost:{gold:130,crystal:9,ore:5},desc:"Extra starting SP, speed and combat stats."},
     {id:"aegis",name:"Root Crown Aegis",tier:3,kind:"gear",slot:"armor",stats:{def:12,hp:65},cost:{gold:140,wood:10,ore:7},desc:"Superior protection for dungeon delving."},
     {id:"star",name:"Starforged Edge",tier:4,kind:"gear",slot:"weapon",stats:{atk:22,pierce:.25},cost:{gold:200,crystal:12,ember:8},desc:"Exceptional armor penetration."}
   ];
