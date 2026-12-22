@@ -1,198 +1,182 @@
-(function installEngine(L){
-  const C=L.content, H=C.heroBy, R=C.recipeBy;
-  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), int=(n)=>Math.max(0,Math.floor(n)), power=(b,n)=>Math.pow(b,Math.min(350,n));
-  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-  function recruit(id){return {id,level:1,rank:0,skill:1,path:"balanced",echoes:0,gear:{weapon:null,armor:null,charm:null}};}
-  function fresh(now=Date.now()){
-    const s={version:C.version,resources:{gold:200,essence:100,tickets:10,dust:0,iron:12,fiber:5,ember:3,crystal:3},heroes:{brann:recruit("brann"),mira:recruit("mira"),rook:recruit("rook")},party:["brann","rook","mira"],gear:[],nextGear:1,stage:1,best:0,mode:"push",auto:true,running:true,speed:1,pity:0,draws:0,wins:0,seconds:0,clock:now,carry:0,log:[],battle:null};
-    startBattle(s);return s;
+(function installGame(L){
+  const C=L.content,W=L.world,B=L.combat,H=C.H,R=C.R;
+  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),nat=n=>Number.isFinite(n)?Math.max(0,Math.floor(n)):0;
+  const rec=(id)=>({id,level:1,xp:0,rank:0,echoes:0,hp:H[id].hp,gear:{weapon:null,armor:null,charm:null}});
+  function fresh(seed=(Math.random()*4294967296)>>>0,now=Date.now()){
+    const s={version:C.saveVersion,seed:seed>>>0,pos:{q:0,r:0},lastTown:"town:0,0",moves:0,known:{},spent:{},bossKills:{},conquered:{},resources:{gold:90,fate:0,dust:0,wood:5,ore:5,ember:0,crystal:0},items:{tonic:3,salve:1,elixir:0},heroes:{brann:rec("brann"),rook:rec("rook"),mira:rec("mira")},party:["brann","rook","mira"],gear:[],nextGear:1,recipes:[...C.starterRecipes],pity:0,draws:0,quests:{},claimed:{},battle:null,run:null,notice:"Welcome to Alderwatch. Explore adjacent hexes to begin.",log:[],idle:{active:false,queue:[],index:0,elapsed:0,clock:now,clears:0,ledger:{},earned:{},party:[]}};
+    s.party.forEach(id=>s.heroes[id].hp=B.stats(s,id).hp);W.reveal(s);return s;
   }
-  function say(s,message,type="info"){s.log.unshift({message,type});if(s.log.length>14)s.log.length=14;}
+  function tell(s,msg){s.notice=msg;s.log.unshift(msg);if(s.log.length>30)s.log.length=30;}
+  function add(s,rewards){for(const [k,v] of Object.entries(rewards))s.resources[k]=(s.resources[k]||0)+v;}
   function canPay(s,cost){return Object.entries(cost).every(([k,v])=>(s.resources[k]||0)>=v);}
   function pay(s,cost){if(!canPay(s,cost))return false;for(const [k,v] of Object.entries(cost))s.resources[k]-=v;return true;}
-  function add(s,cost,mult=1){for(const [k,v] of Object.entries(cost))s.resources[k]=(s.resources[k]||0)+v*mult;}
-  function region(stage){return C.regions[Math.floor((stage-1)/5)%C.regions.length];}
-  function enemy(stage){
-    const r=region(stage),boss=stage%5===0,scale=power(1.095,stage-1),type=(stage-1)%5;
-    return {name:r.foes[boss?3:type%3],element:r.element,boss,maxHp:Math.round(215*scale*(boss?1.85:1)),atk:Math.round(27*scale*(boss?1.35:1)),def:Math.round(5*scale),hp:Math.round(215*scale*(boss?1.85:1)),exposed:0,stun:0};
-  }
-  function stats(s,id){
-    const h=H[id],u=s.heroes[id]; if(!h||!u)return null;
-    const base=power(1.12,u.level-1)*(1+u.rank*.16), boost=1+(u.skill-1)*.13;
-    const st={hp:h.hp*base,atk:h.atk*base,def:h.def*base,skill:boost,heal:1,charge:4,regen:0,pierce:0,crit:0};
-    for(const gid of Object.values(u.gear)){
-      const item=s.gear.find(g=>g.id===gid);if(!item)continue;
-      const rec=R[item.recipe],v=rec.value*power(1.2,item.level-1)*item.quality;
-      if(rec.effect==="charge")st.charge-=1;
-      else if(rec.effect==="pierce"){st.atk+=v;st.pierce+=.35;}
-      else st[rec.effect]+=v;
-      const a=power(1.15,item.level-1)*item.quality;
-      if(item.affix==="Keen")st.atk+=5*a;
-      if(item.affix==="Stalwart")st.def+=4*a;
-      if(item.affix==="Vital")st.hp+=24*a;
-      if(item.affix==="Resonant")st.skill+=.09*a;
+  const nextXP=u=>35+u.level*25;
+  function xp(s,ids,amount){
+    for(const id of ids){const u=s.heroes[id];if(!u)continue;u.xp+=amount;let count=0;
+      while(u.xp>=nextXP(u)&&u.level<251){u.xp-=nextXP(u);const old=B.stats(s,id).hp;u.level++;if(u.hp>0)u.hp+=B.stats(s,id).hp-old;count++;}
+      if(count)tell(s,H[id].name+" reached level "+u.level+".");
     }
-    if(u.path==="assault"){st.atk*=1.2;st.hp*=.9;}
-    if(u.path==="bastion"){st.hp*=1.22;st.def*=1.18;st.atk*=.92;}
-    if(u.path==="channel"){st.skill*=1.22;st.charge-=1;st.atk*=.92;}
-    st.hp=Math.round(st.hp);st.atk=Math.round(st.atk);st.def=Math.round(st.def);st.charge=Math.max(2,Math.round(st.charge));return st;
   }
-  function startBattle(s){
-    s.battle={enemy:enemy(s.stage),units:s.party.filter(id=>s.heroes[id]).map(id=>{const st=stats(s,id);return {id,hp:st.hp,maxHp:st.hp,shield:0,charge:0,st};}),turn:0,command:1,guard:false,buff:0,last:"A new encounter",event:"start"};
+  function townHere(s){if(s.battle||s.run)return null;const p=W.at(s.seed,s.pos.q,s.pos.r).poi;return p?.kind==="town"?p:null;}
+  function dungeonHere(s){if(s.battle||s.run)return null;const p=W.at(s.seed,s.pos.q,s.pos.r).poi;return p?.kind==="dungeon"?p:null;}
+  function stopIdle(s,now=Date.now()){if(s.idle.active)advanceIdle(s,now);s.idle.active=false;}
+  function move(s,q,r){
+    if(s.battle||s.run||!Number.isInteger(q)||!Number.isInteger(r)||W.dist(s.pos,{q,r})!==1)return false;
+    stopIdle(s);s.pos={q,r};s.moves++;W.reveal(s);
+    const t=W.at(s.seed,q,r),reg=W.region(s.seed,t.region),a=W.activity(s,q,r);
+    // Old events cannot reappear after their epoch; keep the save compact.
+    if(s.moves%12===0){const epoch=Math.floor(s.moves/12);for(const k of Object.keys(s.spent))if(Number(k.split("@")[1])<epoch)delete s.spent[k];}
+    if(t.poi?.kind==="town"){s.lastTown=t.poi.id;tell(s,"Arrived at "+t.poi.name+".");return true;}
+    if(t.poi?.kind==="dungeon"){tell(s,"Discovered "+t.poi.name+". Enter when prepared.");return true;}
+    if(a?.kind==="gather"){s.spent[a.id]=true;const n=2+W.hash(s.seed,a.id,"amount")%3;add(s,{[reg.biome.material]:n,gold:reg.tier*2});track(s,t.region,"gather",n);tell(s,"Gathered "+n+" "+C.resources[reg.biome.material]+".");}
+    else if(a?.kind==="enemy"||a?.kind==="boss"){startWorldBattle(s,a);}
+    else tell(s,"Exploring "+reg.name+".");
+    return true;
   }
-  function alive(b){return b.units.filter(u=>u.hp>0);}
-  function hit(b,u,amount,ignore=0){
-    const e=b.enemy,adv=C.elements[H[u.id].element]===e.element?1.25:C.elements[e.element]===H[u.id].element?.85:1;
-    const mult=(e.exposed>0?1.3+u.st.crit:1)*(b.buff>0?1.2:1)*adv;
-    const dmg=Math.max(1,Math.round(amount*mult-e.def*(1-clamp(ignore+u.st.pierce,0,1))));
-    e.hp=Math.max(0,e.hp-dmg);return dmg;
+  function startWorldBattle(s,a){
+    const reg=W.region(s.seed,a.region),boss=a.kind==="boss",level=a.level;
+    s.battle=B.make(s,boss?"boss":"world",a,[B.enemy(s.seed,reg.biome,level,a.id,boss?1.32:1,boss)]);
+    B.settle(s);
   }
-  function heal(u,n){if(u.hp>0)u.hp=Math.min(u.maxHp,u.hp+Math.round(n));}
-  function damage(u,n,guard){let dmg=Math.max(1,Math.round(n-u.st.def));if(guard)dmg=Math.ceil(dmg*.35);const absorbed=Math.min(u.shield,dmg);u.shield-=absorbed;u.hp=Math.max(0,u.hp-(dmg-absorbed));}
-  function useSkill(s,id){
-    const b=s.battle,u=b.units.find(x=>x.id===id);if(!u||u.hp<=0||u.charge<u.st.charge||b.enemy.hp<=0)return false;
-    u.charge=0;const effect=H[id].effect,p=u.st.atk*u.st.skill,all=alive(b),low=all.slice().sort((a,z)=>a.hp/a.maxHp-z.hp/z.maxHp)[0];
-    switch(effect){
-      case "ward":all.forEach(x=>x.shield+=Math.round(p*1.7*u.st.heal));break;
-      case "heal":all.forEach(x=>heal(x,p*2.05*u.st.heal));break;
-      case "burst":hit(b,u,p*3.25);break;
-      case "break":hit(b,u,p*1.6);b.enemy.stun=Math.max(b.enemy.stun,2);break;
-      case "expose":b.enemy.exposed=5;hit(b,u,p*2.3);break;
-      case "inspire":b.buff=5;all.forEach(x=>{if(x!==u)x.charge=Math.min(x.st.charge,x.charge+1);});break;
-      case "pierce":hit(b,u,p*3,1);break;
-      case "fortify":low.shield+=Math.round(p*4*u.st.heal);heal(low,p*u.st.heal);break;
-      case "flare":hit(b,u,p*4);b.enemy.exposed=Math.max(b.enemy.exposed,3);break;
-      case "rewrite":hit(b,u,p*2.4,0.5);b.enemy.stun=Math.max(b.enemy.stun,3);break;
-      case "bulwark":all.forEach(x=>{x.shield+=Math.round(p*2.4*u.st.heal);heal(x,p*.7*u.st.heal);});break;
-      case "revive":{const fallen=b.units.find(x=>x.hp<=0);if(fallen)fallen.hp=Math.round(fallen.maxHp*.4);alive(b).forEach(x=>heal(x,p*2.2*u.st.heal));break;}
-      default:hit(b,u,p*2);
+  function floorEnemies(s,d,floor){
+    const reg=W.region(s.seed,d.region),diff=C.difficulties[d.difficulty],factor=diff.factor*(1+(floor-1)*.055),final=floor===d.floors;
+    const count=final||d.difficulty===2?3:2;
+    return Array.from({length:count},(_,i)=>{const e=B.enemy(s.seed,reg.biome,d.level,d.id+":"+floor+":"+i,factor*(i===0&&final?1.08:.88),final&&i===0);if(final&&i===0)e.name=d.name+" Guardian";return e;});
+  }
+  function startDungeon(s){
+    const d=dungeonHere(s);if(!d||!B.living(s).length)return false;stopIdle(s);
+    s.run={id:d.id,floor:1,phase:"combat"};s.battle=B.make(s,"dungeon",{id:d.id,floor:1},floorEnemies(s,d,1));B.settle(s);tell(s,"Entered "+d.name+". Complete all "+d.floors+" floors in one expedition.");return true;
+  }
+  function nextFloor(s){
+    if(s.battle||!s.run||s.run.phase!=="camp")return false;
+    const d=W.dungeon(s.seed,s.run.id);if(s.run.floor>=d.floors)return false;s.run.floor++;s.run.phase="combat";
+    s.battle=B.make(s,"dungeon",{id:d.id,floor:s.run.floor},floorEnemies(s,d,s.run.floor));B.settle(s);return true;
+  }
+  function retreat(s){
+    if(s.run){s.run=null;s.battle=null;tell(s,"Dungeon abandoned. Its next attempt starts at floor 1; unbanked rewards are lost.");return true;}
+    if(s.battle){s.battle=null;tell(s,"Retreated. The encounter remains until the world changes.");return true;}return false;
+  }
+  function rescue(s){
+    const t=W.town(s.seed,s.lastTown)||W.town(s.seed,"town:0,0");s.pos={q:t.q,r:t.r};s.run=null;s.battle=null;
+    for(const id of s.party){const u=s.heroes[id];u.hp=Math.max(u.hp,Math.ceil(B.stats(s,id).hp*.2));}W.reveal(s);tell(s,"Party defeated. Rescued at "+t.name+" with 20% minimum health. Dungeon progress lost.");
+  }
+  function worldReward(s,a,boss=false){
+    const reg=W.region(s.seed,a.region),lv=a.level;
+    return {gold:Math.round((boss?55:12)+lv*(boss?18:5)),fate:boss?6:1,[reg.biome.material]:boss?10+lv:2+Math.floor(lv/3),xp:Math.round((boss?70:15)+lv*(boss?20:7))};
+  }
+  function dungeonReward(s,d){
+    const reg=W.region(s.seed,d.region),f=C.difficulties[d.difficulty].factor,n=d.floors,lv=d.level;
+    return {gold:Math.round((35+lv*12)*n*f),fate:Math.round(n*2*f),[reg.biome.material]:Math.round((3+lv*.5)*n*f),xp:Math.round((22+lv*10)*n*f)};
+  }
+  function award(s,reward,ids=s.party){const {xp:amount=0,...items}=reward;add(s,items);xp(s,ids,amount);}
+  function unlock(s,kind,regionId,difficulty=0){
+    const reg=W.region(s.seed,regionId),available=C.recipes.filter(r=>!s.recipes.includes(r.id)&&r.tier<=Math.min(4,reg.tier+1+(kind==="boss"||difficulty===2?1:0)));
+    if(available.length){const r=available[W.hash(s.seed,regionId,kind,difficulty,s.recipes.length)%available.length];s.recipes.push(r.id);tell(s,"Recipe learned: "+r.name+".");return r.id;}return null;
+  }
+  function dropGear(s,level,regionId,source,force=false){
+    if(!force&&W.roll(s.seed,source,s.moves,"drop")>.26)return null;
+    const pool=C.recipes.filter(r=>r.kind==="gear"&&r.tier<=Math.min(4,W.region(s.seed,regionId).tier+1));
+    const r=W.pick(pool,s.seed,source,"gear"),quality=force?1.25:1+(.25*(W.hash(s.seed,source,"quality")%3)),tier=Math.max(r.tier,Math.ceil(level/4));
+    return makeGear(s,r,tier,quality);
+  }
+  function makeGear(s,r,tier,quality){
+    const g={id:"g"+s.nextGear++,recipe:r.id,name:r.name,slot:r.slot,tier,quality,stats:{}};
+    for(const [k,v] of Object.entries(r.stats)){g.stats[k]=k==="pierce"?Math.min(.5,v*quality):k==="sp"?v:Math.round(v*(1+(tier-r.tier)*.45)*quality);}
+    s.gear.push(g);return g;
+  }
+  function finishBattle(s,won){
+    const b=s.battle;if(!b)return;s.battle=null;
+    if(!won){rescue(s);return;}
+    if(b.kind==="dungeon"){
+      const d=W.dungeon(s.seed,s.run.id);
+      if(s.run.floor<d.floors){s.run.phase="camp";tell(s,"Floor "+s.run.floor+" cleared. Use supplies before continuing. Rewards are banked only on a full clear.");return;}
+      const first=!s.conquered[d.id];s.conquered[d.id]=(s.conquered[d.id]||0)+1;s.run=null;award(s,dungeonReward(s,d));
+      track(s,d.region,"delve",1);if(first){add(s,{fate:3,dust:5});unlock(s,"dungeon",d.region,d.difficulty);}
+      const g=dropGear(s,d.level,d.region,d.id+":"+s.conquered[d.id],true);tell(s,"Conquered "+d.name+"! "+(first?"Unlocked for idle expeditions. ":"")+"Loot: "+g.name+".");return;
     }
-    b.last=H[id].name+" · "+H[id].skill;b.event="skill";if(b.enemy.hp<=0)finish(s,true);return true;
+    const a=b.info,boss=b.kind==="boss";if(boss)s.bossKills[a.region]=true;else s.spent[a.id]=true;
+    award(s,worldReward(s,a,boss));track(s,a.region,boss?"boss":"hunt",1);
+    const g=dropGear(s,a.level,a.region,a.id,boss);if(boss)unlock(s,"boss",a.region);
+    tell(s,(boss?"World boss defeated!":"Encounter won.")+" +"+(boss?6:1)+" Fate"+(g?" · "+g.name:"")+".");
   }
-  function telegraph(b){return (b.turn+1)%5===0;}
-  function command(s,kind){
-    if(!s.running)return false;const b=s.battle;
-    if(kind==="interrupt"){
-      if(b.command<2||!telegraph(b))return false;b.command-=2;b.enemy.stun=Math.max(b.enemy.stun,1);b.enemy.exposed=Math.max(b.enemy.exposed,3);
-    }else if(kind==="guard"){
-      if(b.command<1||b.guard)return false;b.command--;b.guard=true;
-    }else if(kind==="rally"){
-      if(b.command<3)return false;b.command-=3;alive(b).forEach(u=>{heal(u,u.maxHp*.22);u.charge=Math.min(u.st.charge,u.charge+1);});
-    }else return false;
-    b.last={interrupt:"Interrupted! Enemy exposed.",guard:"Brace for impact.",rally:"Rally! Party restored."}[kind];b.event="skill";return true;
+  function healCost(s){return Math.ceil(s.party.reduce((n,id)=>n+Math.max(0,B.stats(s,id).hp-s.heroes[id].hp),0)*.07);}
+  function healTown(s){if(!townHere(s)||!pay(s,{gold:healCost(s)}))return false;stopIdle(s);s.party.forEach(id=>s.heroes[id].hp=B.stats(s,id).hp);W.reveal(s);tell(s,"The inn restores your entire active party.");return true;}
+  function useItem(s,item,id){
+    if(s.battle||!C.items[item]||!s.items[item]||!s.party.includes(id))return false;
+    const u=s.heroes[id],max=B.stats(s,id).hp;if(item!=="elixir"&&item!=="salve"&&(u.hp<=0||u.hp>=max))return false;
+    if(item==="salve"){if(!s.party.some(x=>s.heroes[x].hp>0&&s.heroes[x].hp<B.stats(s,x).hp))return false;}
+    if(item==="elixir"&&u.hp>=max)return false;stopIdle(s);s.items[item]--;
+    if(item==="salve")s.party.forEach(x=>B.heal(s,x,B.stats(s,x).hp*.2));
+    else B.heal(s,id,max*(item==="elixir"?(u.hp<=0?.4:.6):.35),item==="elixir");
+    W.reveal(s);tell(s,"Used "+C.items[item]+".");return true;
   }
-  function reward(stage){
-    const boss=stage%5===0,r=region(stage),scale=power(1.07,stage-1);
-    const out={gold:Math.ceil(17*scale*(boss?2:1)),essence:Math.ceil(7*scale*(boss?2:1)),tickets:boss?2:1,[r.material]:boss?5:2};
-    if(stage%3===0){const other=C.regions[(C.regions.indexOf(r)+1)%4].material;out[other]=(out[other]||0)+1;}
-    return out;
+  function assign(s,id,slot){
+    if(!townHere(s)||!s.heroes[id]||!Number.isInteger(slot)||slot<0||slot>=3)return false;stopIdle(s);
+    const old=s.party.indexOf(id);if(old>=0)[s.party[old],s.party[slot]]=[s.party[slot],s.party[old]];else s.party[slot]=id;
+    for(const x of s.party)s.heroes[x].hp=Math.min(s.heroes[x].hp,B.stats(s,x).hp);
+    if(!B.living(s).length){s.heroes[s.party[0]].hp=1;}W.reveal(s);return true;
   }
-  function finish(s,won,quiet=false){
-    if(won){
-      const stage=s.stage,first=stage>s.best;s.wins++;add(s,reward(stage));
-      if(first){s.best=stage;add(s,{tickets:stage%5===0?5:1,dust:stage%5===0?10:1});}
-      if(!quiet)say(s,"Cleared "+stage+(first?" · first clear bonus!":" · supplies recovered"),"win");
-      if(s.mode==="push")s.stage++;
-    }else{
-      const lost=s.stage;s.mode="farm";s.stage=Math.max(1,Math.min(s.best||1,lost-1));
-      if(!quiet)say(s,"Defeated at "+lost+" · farming "+s.stage,"warn");
-      // An underpowered party on stage 1 stops rather than cycling defeats.
-      if(lost===1)s.running=false;
-    }
-    startBattle(s);
+  function craft(s,id,tier){
+    const town=townHere(s),r=R[id];if(!town||!r||!s.recipes.includes(id)||!Number.isInteger(tier)||tier<r.tier||tier>town.tier||(r.kind==="item"&&tier!==r.tier))return false;
+    const cost=craftCost(r,tier);if(!pay(s,cost))return false;stopIdle(s);
+    if(r.kind==="item")s.items[r.item]++;else makeGear(s,r,tier,[1,1,1.25,1.5][W.hash(s.seed,s.nextGear,id,"craft")%4]);tell(s,"Crafted "+r.name+".");return true;
   }
-  function tick(s,quiet=false){
-    if(!s.running)return;const b=s.battle,e=b.enemy;b.turn++;s.seconds++;b.event="attack";
-    if(b.turn%2===0)b.command=Math.min(3,b.command+1);
-    for(const u of alive(b)){heal(u,u.st.regen);u.charge=Math.min(u.st.charge,u.charge+1);hit(b,u,u.st.atk);if(e.hp<=0){finish(s,true,quiet);return;}}
-    b.last="Crew attacks";
-    if(s.auto){
-      for(const u of [...alive(b)].sort((a,z)=>({Support:0,Controller:1,Guardian:2,Medic:3,Striker:4}[H[a.id].role]-{Support:0,Controller:1,Guardian:2,Medic:3,Striker:4}[H[z.id].role]))){if(u.charge>=u.st.charge)useSkill(s,u.id);if(s.battle!==b)return;}
-    }
-    if(e.stun>0){e.stun--;b.last="Enemy disrupted";}
-    else if(b.turn%5===0){alive(b).forEach(u=>damage(u,e.atk*(e.boss?1.9:1.45),b.guard));b.guard=false;b.last=e.name+" · sweeping strike";b.event="enemy";}
-    else if(b.turn%2===0){const target=alive(b)[0];if(target)damage(target,e.atk,b.guard);b.guard=false;b.last=e.name+" attacks";b.event="enemy";}
-    if(e.exposed>0)e.exposed--;if(b.buff>0)b.buff--;
-    if(alive(b).length===0){finish(s,false,quiet);return;}
-  }
-  function advance(s,now=Date.now()){
-    const elapsed=Math.max(0,now-s.clock);s.clock=now;
-    if(!s.running){s.carry=0;return 0;}
-    const total=s.carry+elapsed*s.speed/1000;let remaining=Math.floor(total);s.carry=total-remaining;
-    const startWins=s.wins;let farmCycle=0,farmKey="",cycleStart=s.battle.turn===0?0:-1,done=0;
-    // Repeated farm encounters are deterministic. Batch identical completed encounters
-    // instead of dropping elapsed time when a tab is suspended or the app is closed.
-    while(remaining>0&&s.running){
-      const key=s.mode==="farm"?String(s.stage):"";
-      if(key&&farmCycle>0&&key===farmKey&&s.battle.turn===0&&s.best>=s.stage){
-        const cycles=Math.floor(remaining/farmCycle);
-        if(cycles>0){add(s,reward(s.stage),cycles);s.wins+=cycles;s.seconds+=cycles*farmCycle;remaining-=cycles*farmCycle;done+=cycles*farmCycle;continue;}
-      }
-      if(s.battle.turn===0){cycleStart=done;farmKey=key;farmCycle=0;}
-      const wins=s.wins,stage=s.stage;tick(s,remaining>20);remaining--;done++;
-      if(key&&s.mode==="farm"&&s.stage===stage&&s.wins>wins&&cycleStart>=0){farmCycle=done-cycleStart;farmKey=key;}
-    }
-    if(s.wins-startWins>5)say(s,"Expedition recovered supplies from "+(s.wins-startWins)+" encounters.","win");
-    return s.wins-startWins;
-  }
-  function travel(s,mode,stage){
-    if(mode==="push"){s.mode="push";s.stage=s.best+1;}
-    else if(mode==="farm"&&Number.isInteger(stage)&&stage>=1&&stage<=Math.max(1,s.best)){s.mode="farm";s.stage=stage;}
-    else return false;s.running=true;s.carry=0;startBattle(s);return true;
-  }
-  function selectParty(s,id,slot){
-    if(!s.heroes[id]||!Number.isInteger(slot)||slot<0||slot>=3)return false;
-    const old=s.party.indexOf(id);if(old>=0){[s.party[old],s.party[slot]]=[s.party[slot],s.party[old]];}else s.party[slot]=id;
-    startBattle(s);return true;
-  }
-  function levelCost(u){return {gold:Math.ceil(22*power(1.13,u.level-1)),essence:Math.ceil(9*power(1.13,u.level-1))};}
-  function skillCost(u){return {essence:Math.ceil(35*power(1.22,u.skill-1)),dust:2+u.skill*2};}
-  function level(s,id){const u=s.heroes[id];if(!u||!pay(s,levelCost(u)))return false;u.level++;startBattle(s);return true;}
-  function improve(s,id){const u=s.heroes[id];if(!u||!pay(s,skillCost(u)))return false;u.skill++;startBattle(s);return true;}
-  function awaken(s,id){const u=s.heroes[id];if(!u||u.rank>=5||u.echoes<1)return false;u.echoes--;u.rank++;startBattle(s);return true;}
-  function path(s,id,p){if(!s.heroes[id]||!["balanced","assault","bastion","channel"].includes(p))return false;s.heroes[id].path=p;startBattle(s);return true;}
-  function summon(s,count=1,rng=Math.random){
-    if(![1,10].includes(count)||!pay(s,{tickets:count}))return [];
-    const results=[];
-    for(let i=0;i<count;i++){
-      const roll=rng(),rarity=s.pity>=C.pity-1||roll<.08?5:roll<.35?4:3,pool=C.heroes.filter(h=>h.rarity===rarity),h=pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))];
-      s.pity=rarity===5?0:s.pity+1;s.draws++;const duplicate=!!s.heroes[h.id];
-      if(duplicate){const u=s.heroes[h.id];if(u.rank+u.echoes<5)u.echoes++;add(s,{dust:rarity*2});}else s.heroes[h.id]=recruit(h.id);
-      results.push({id:h.id,duplicate});
-    }
-    say(s,"Summoned "+results.map(x=>H[x.id].name+(x.duplicate?" (echo)":"")).join(", "),"win");return results;
-  }
-  function attune(s,id){const h=H[id];if(!h||s.heroes[id]||!pay(s,{dust:h.rarity*12}))return false;s.heroes[id]=recruit(id);say(s,"Attuned "+h.name+" directly.","win");return true;}
-  function craft(s,id,rng=Math.random){
-    const rec=R[id];if(!rec||!pay(s,rec.cost))return null;
-    const roll=rng(),quality=roll<.12?1.6:roll<.42?1.25:1;
-    const item={id:"g"+s.nextGear++,recipe:id,level:1,quality,affix:C.affixes[Math.min(3,Math.floor(rng()*4))]};
-    s.gear.push(item);say(s,"Forged "+item.affix+" "+rec.name,"win");return item;
-  }
+  function craftCost(r,tier){return Object.fromEntries(Object.entries(r.cost).map(([k,v])=>[k,Math.ceil(v*(1+(tier-r.tier)*.65))]));}
   function equip(s,id,gid,slot){
-    const u=s.heroes[id];if(!u)return false;
-    if(gid===null){if(!C.slots.includes(slot))return false;u.gear[slot]=null;}
-    else{const item=s.gear.find(g=>g.id===gid);if(!item)return false;slot=R[item.recipe].slot;for(const other of Object.values(s.heroes))for(const k of C.slots)if(other.gear[k]===gid)other.gear[k]=null;u.gear[slot]=gid;}
-    startBattle(s);return true;
+    if(s.battle||s.run||!s.heroes[id]||!C.slots.includes(slot))return false;
+    const g=gid?s.gear.find(x=>x.id===gid):null;if(gid&&(!g||g.slot!==slot))return false;stopIdle(s);
+    if(g)for(const u of Object.values(s.heroes))for(const k of C.slots)if(u.gear[k]===gid)u.gear[k]=null;
+    s.heroes[id].gear[slot]=gid||null;for(const u of Object.values(s.heroes))u.hp=Math.min(u.hp,B.stats(s,u.id).hp);return true;
   }
-  function enhanceCost(g){const rec=R[g.recipe],mat=Object.keys(rec.cost).find(k=>k!=="gold");return {gold:Math.ceil(45*power(1.25,g.level-1)),[mat]:3+g.level};}
-  function enhance(s,gid){const g=s.gear.find(x=>x.id===gid);if(!g||!pay(s,enhanceCost(g)))return false;g.level++;startBattle(s);return true;}
-  function reforge(s,gid,affix){const g=s.gear.find(x=>x.id===gid);if(!g||!C.affixes.includes(affix)||g.affix===affix||!pay(s,{dust:6,gold:50}))return false;g.affix=affix;startBattle(s);return true;}
-  function salvage(s,gid){const i=s.gear.findIndex(x=>x.id===gid);if(i<0)return false;const g=s.gear[i];for(const u of Object.values(s.heroes))for(const slot of C.slots)if(u.gear[slot]===gid)u.gear[slot]=null;const rec=R[g.recipe];for(const [k,v] of Object.entries(rec.cost))add(s,{[k]:Math.floor(v*.55)});add(s,{dust:g.level+Math.round(g.quality)});s.gear.splice(i,1);startBattle(s);return true;}
-  function transmute(s,from,to){const mats=["iron","fiber","ember","crystal"];if(!mats.includes(from)||!mats.includes(to)||from===to||!pay(s,{[from]:3}))return false;add(s,{[to]:2});return true;}
-  function serialize(s){const {battle,log,...persist}=s;return JSON.stringify(persist);}
+  function sell(s,material){if(!townHere(s)||!C.materials.includes(material)||!pay(s,{[material]:1}))return false;stopIdle(s);add(s,{gold:3});return true;}
+  function salvage(s,gid){if(!townHere(s))return false;const i=s.gear.findIndex(g=>g.id===gid);if(i<0)return false;stopIdle(s);const g=s.gear[i],r=R[g.recipe];for(const u of Object.values(s.heroes))for(const slot of C.slots)if(u.gear[slot]===gid)u.gear[slot]=null;const mats=Object.fromEntries(Object.entries(r.cost).filter(([k])=>k!=="gold").map(([k,v])=>[k,Math.max(1,Math.floor(v*g.tier*.35))]));add(s,mats);s.gear.splice(i,1);for(const u of Object.values(s.heroes))u.hp=Math.min(u.hp,B.stats(s,u.id).hp);tell(s,"Salvaged "+g.name+".");return true;}
+  function summon(s,count=1,rng=Math.random){
+    if(s.battle||s.run||![1,10].includes(count)||!pay(s,{fate:count}))return [];stopIdle(s);
+    const out=[];for(let i=0;i<count;i++){const v=rng(),rarity=s.pity>=29||v<.08?5:v<.35?4:3,pool=C.heroes.filter(h=>h.rarity===rarity),h=pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))],duplicate=!!s.heroes[h.id];s.pity=rarity===5?0:s.pity+1;s.draws++;
+      if(duplicate){const u=s.heroes[h.id];if(u.rank+u.echoes<5)u.echoes++;add(s,{dust:rarity*2});}else s.heroes[h.id]=rec(h.id);out.push({id:h.id,duplicate});}
+    tell(s,"Summoned "+out.map(x=>H[x.id].name+(x.duplicate?" (echo)":"")).join(", ")+".");return out;
+  }
+  function attune(s,id){if(s.battle||s.run||!H[id]||s.heroes[id]||!pay(s,{dust:H[id].rarity*12}))return false;stopIdle(s);s.heroes[id]=rec(id);tell(s,"Recruited "+H[id].name+".");return true;}
+  function awaken(s,id){const u=s.heroes[id];if(s.battle||s.run||!u||u.rank>=5||u.echoes<1)return false;stopIdle(s);u.echoes--;u.rank++;tell(s,H[id].name+" awakened.");return true;}
+  function board(s,now=Date.now()){
+    const town=townHere(s);if(!town)return [];
+    const epoch=Math.floor(now/C.boardMs),reg=W.region(s.seed,town.region),tasks=[["hunt",3+W.hash(s.seed,town.id,epoch,"hunt")%3],["gather",6+reg.tier*2],["delve",1]];
+    return tasks.map(([kind,target],i)=>({id:town.id+":"+epoch+":"+i,town:town.id,region:town.region,kind,target,progress:0,epoch,name:kind==="hunt"?"Cull the "+reg.biome.name:kind==="gather"?"Provision the guild":"Conquer a local dungeon",reward:{gold:Math.round((20+target*8)*reg.tier),fate:kind==="delve"?5:3,xp:Math.round((20+target*8)*reg.tier)}}));
+  }
+  function accept(s,id,now=Date.now()){
+    const q=board(s,now).find(x=>x.id===id);if(!q||s.quests[id]||s.claimed[id]||Object.values(s.quests).filter(x=>x.town===q.town).length>=3)return false;stopIdle(s);s.quests[id]=q;tell(s,"Accepted: "+q.name+".");return true;
+  }
+  function track(s,region,kind,n){for(const q of Object.values(s.quests))if(q.region===region&&q.kind===kind)q.progress=Math.min(q.target,q.progress+n);}
+  function claim(s,id){const q=s.quests[id],t=townHere(s);if(!q||!t||q.town!==t.id||q.progress<q.target)return false;stopIdle(s);award(s,q.reward);s.claimed[id]=true;delete s.quests[id];tell(s,"Quest completed: "+q.name+".");return true;}
+  function abandon(s,id){if(!s.quests[id])return false;delete s.quests[id];return true;}
+  function startIdle(s,ids,now=Date.now()){
+    if(s.battle||s.run||!Array.isArray(ids))return false;
+    const queue=[...new Set(ids)].filter(id=>s.conquered[id]&&W.dungeon(s.seed,id));if(!queue.length)return false;
+    stopIdle(s,now);const same=JSON.stringify(queue)===JSON.stringify(s.idle.queue)&&JSON.stringify(s.party)===JSON.stringify(s.idle.party);
+    Object.assign(s.idle,{active:true,queue,index:same?s.idle.index:0,elapsed:same?s.idle.elapsed:0,clock:now,party:[...s.party]});return true;
+  }
+  function idleAward(s,d,count){
+    const i=s.idle,raw=dungeonReward(s,d);for(const [k,n] of Object.entries(raw)){
+      if(k==="fate")continue;const amount=(i.ledger[k]||0)+n*C.idleRate*count,whole=Math.floor(amount+1e-9);i.ledger[k]=Math.max(0,amount-whole);
+      if(!whole)continue;i.earned[k]=(i.earned[k]||0)+whole;if(k==="xp")xp(s,i.party,whole);else add(s,{[k]:whole});
+    }i.clears+=count;
+  }
+  function advanceIdle(s,now=Date.now()){
+    const i=s.idle,elapsed=Math.max(0,now-i.clock);i.clock=now;if(!i.active||!i.queue.length)return 0;
+    const total=i.elapsed+elapsed,cycles=Math.floor(total/C.idleMs);i.elapsed=total%C.idleMs;if(!cycles)return 0;
+    const n=i.queue.length,base=Math.floor(cycles/n),extra=cycles%n;
+    for(let j=0;j<n;j++){const count=base+(j<extra?1:0);if(count){const d=W.dungeon(s.seed,i.queue[(i.index+j)%n]);if(d&&s.conquered[d.id])idleAward(s,d,count);}}
+    i.index=(i.index+cycles)%n;return cycles;
+  }
+  function serialize(s){return JSON.stringify(s);}
   function deserialize(raw,now=Date.now()){
-    const a=typeof raw==="string"?JSON.parse(raw):raw;if(!a||a.version!==C.version)throw Error("Unsupported save version");
-    const s=fresh(now),nat=(v,max=1e100)=>Number.isFinite(v)&&v>=0?Math.min(max,Math.floor(v)):0;
-    for(const k of Object.keys(s.resources))s.resources[k]=nat(a.resources?.[k]);
-    s.heroes={};for(const id of Object.keys(H)){const u=a.heroes?.[id];if(!u||typeof u!=="object")continue;const v=recruit(id);v.level=Math.max(1,nat(u.level,351));v.skill=Math.max(1,nat(u.skill,351));v.rank=nat(u.rank,5);v.echoes=nat(u.echoes,5-v.rank);v.path=["balanced","assault","bastion","channel"].includes(u.path)?u.path:"balanced";s.heroes[id]=v;}
-    for(const id of ["brann","rook","mira"])if(!s.heroes[id])s.heroes[id]=recruit(id);
-    s.party=[...new Set((Array.isArray(a.party)?a.party:[]).filter(id=>own(s.heroes,id)))].slice(0,3);
-    for(const id of Object.keys(s.heroes))if(s.party.length<3&&!s.party.includes(id))s.party.push(id);
-    const ids=new Set();s.gear=[];for(const g of Array.isArray(a.gear)?a.gear:[]){if(!g||typeof g.id!=="string"||!/^g\d+$/.test(g.id)||ids.has(g.id)||!own(R,g.recipe))continue;ids.add(g.id);s.gear.push({id:g.id,recipe:g.recipe,level:Math.max(1,nat(g.level,351)),quality:[1,1.25,1.6].includes(g.quality)?g.quality:1,affix:C.affixes.includes(g.affix)?g.affix:"Keen"});}
-    for(const u of Object.values(s.heroes))for(const slot of C.slots){const gid=a.heroes?.[u.id]?.gear?.[slot],g=s.gear.find(x=>x.id===gid);if(g&&R[g.recipe].slot===slot&&!Object.values(s.heroes).some(v=>Object.values(v.gear).includes(gid)))u.gear[slot]=gid;}
-    s.nextGear=Math.max(1,nat(a.nextGear),...s.gear.map(g=>Number(g.id.slice(1))+1));
-    s.best=nat(a.best,1000000);s.mode=a.mode==="farm"?"farm":"push";s.stage=s.mode==="push"?s.best+1:clamp(nat(a.stage),1,Math.max(1,s.best));s.running=a.running!==false;s.auto=a.auto!==false;s.speed=[1,2,4].includes(a.speed)?a.speed:1;s.pity=nat(a.pity,C.pity-1);s.draws=nat(a.draws);s.wins=nat(a.wins);s.seconds=nat(a.seconds);s.clock=Number.isFinite(a.clock)?clamp(a.clock,0,now):now;s.carry=Number.isFinite(a.carry)?clamp(a.carry,0,.99999):0;startBattle(s);return s;
+    const s=typeof raw==="string"?JSON.parse(raw):raw;if(!s||s.version!==C.saveVersion||!Number.isInteger(s.seed)||!Number.isInteger(s.pos?.q)||!Number.isInteger(s.pos?.r)||!Array.isArray(s.party)||s.party.length!==3||new Set(s.party).size!==3||!s.party.every(id=>H[id]&&s.heroes?.[id])||!s.resources||!s.items||!Array.isArray(s.gear)||!Array.isArray(s.recipes)||!s.idle||!s.known||!s.spent||!s.conquered||!s.bossKills||!s.quests||!s.claimed)throw Error("Invalid or incompatible save.");
+    for(const k of Object.keys(C.resources))s.resources[k]=nat(s.resources[k]);for(const k of Object.keys(C.items))s.items[k]=nat(s.items[k]);
+    for(const [id,u] of Object.entries(s.heroes)){if(!H[id]||!u.gear||!Number.isFinite(u.hp)||!Number.isInteger(u.level)||u.level<1||u.level>251)throw Error("Invalid hero.");u.hp=clamp(u.hp,0,B.stats(s,id).hp);}
+    if(s.run&&!W.dungeon(s.seed,s.run.id))throw Error("Invalid dungeon.");if(s.battle&&(!Array.isArray(s.battle.foes)||!Array.isArray(s.battle.units)))throw Error("Invalid battle.");
+    if(!Array.isArray(s.idle.queue)||!Array.isArray(s.idle.party))throw Error("Invalid idle queue.");
+    s.idle.queue=s.idle.queue.filter(id=>s.conquered[id]&&W.dungeon(s.seed,id));if(!s.idle.queue.length||s.battle||s.run)s.idle.active=false;
+    s.idle.index=nat(s.idle.index)%Math.max(1,s.idle.queue.length);s.idle.clock=Number.isFinite(s.idle.clock)?Math.min(now,s.idle.clock):now;s.idle.elapsed=clamp(nat(s.idle.elapsed),0,C.idleMs-1);advanceIdle(s,now);W.reveal(s);return s;
   }
-  L.engine={fresh,stats,region,enemy,startBattle,canPay,pay,add,reward,tick,advance,travel,selectParty,levelCost,level,skillCost,improve,awaken,path,summon,attune,craft,equip,enhanceCost,enhance,reforge,salvage,transmute,serialize,deserialize,telegraph,command,useSkill,say};
+  L.game={fresh,tell,add,canPay,pay,xp,nextXP,townHere,dungeonHere,move,startWorldBattle,startDungeon,nextFloor,retreat,rescue,finishBattle,worldReward,dungeonReward,healCost,healTown,useItem,assign,craft,craftCost,equip,sell,salvage,summon,attune,awaken,board,accept,claim,abandon,track,startIdle,stopIdle,advanceIdle,serialize,deserialize};
 })(globalThis.Lucky ||= {});
