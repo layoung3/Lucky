@@ -82,13 +82,28 @@
     const escape=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     return `<span class="hero-showcase portrait-svg" role="img" aria-label="${escape(h.name)}"><span class="showcase-fallback">${portrait(h)}</span><img class="portrait-image showcase-image" src="${escape(asset)}" alt="" draggable="false"></span>`;
   }
-  function enemy(e,accent){
+  function vectorEnemy(e,accent){
     accent=L.content.typeColors[e.element]||accent;
     const mask=e.element==="Iron"?`<path d="M34 49L52 29L80 42L108 29L126 49L117 98L80 126L43 98Z" fill="#6f6155" stroke="${accent}" stroke-width="4"/><path d="M50 66L70 76M110 66L90 76" stroke="#ffdfab" stroke-width="6"/>`:e.element==="Verdant"?`<path d="M80 31Q127 12 127 63Q160 104 105 116L80 141L55 116Q0 104 33 63Q33 12 80 31Z" fill="#365b58" stroke="${accent}" stroke-width="4"/><path d="M52 70L70 78M108 70L90 78" stroke="#d5ffd0" stroke-width="6"/>`:e.element==="Ember"?`<path d="M80 8Q85 46 106 36L120 15Q140 66 131 96Q120 133 80 145Q40 133 29 96Q20 66 40 15L54 36Q75 46 80 8Z" fill="#9b483f" stroke="${accent}" stroke-width="4"/><path d="M50 76L72 89M110 76L88 89" stroke="#ffe09d" stroke-width="7"/>`:`<path d="M80 14L138 72L80 145L22 72Z" fill="${accent}" fill-opacity=".48" stroke="${accent}" stroke-width="4"/><path d="M80 42L110 80L80 118L50 80Z" fill="#252339"/><circle cx="80" cy="80" r="11" fill="#d9c3ff"/>`;
     return `<svg viewBox="0 0 160 160" class="enemy-svg" role="img" aria-label="${e.name}"><ellipse cx="80" cy="147" rx="55" ry="7" fill="${accent}" opacity=".2"/><circle cx="80" cy="81" r="68" fill="${accent}" opacity=".09"/>${e.boss?`<path d="M10 70L27 17L56 37L80 3L104 37L133 17L150 70" fill="none" stroke="#f3d08a" stroke-width="4" opacity=".8"/>`:""}${mask}<path d="M22 112L40 127M138 112L120 127" stroke="${accent}" stroke-width="4" stroke-linecap="round"/></svg>`;
   }
+  function enemyAsset(e,biomeId){
+    const m=L.assetManifest||{},fallbackBoss=m.bossByBiome?.[biomeId]||Object.values(L.content.B).find(b=>b.type===(e.element||e.type))?.boss;
+    return m.enemies?.[e.name]||(e.boss&&m.enemies?.[fallbackBoss])||null;
+  }
+  function enemy(e,accent,biomeId){
+    const fallback=vectorEnemy(e,accent),asset=enemyAsset(e,biomeId);
+    if(!asset)return fallback;
+    const safe=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    return `<span class="enemy-illustration enemy-svg" role="img" aria-label="${safe(e.name)}"><span class="enemy-fallback" aria-hidden="true">${fallback.replace('class="enemy-svg"','class="enemy-fallback-svg"')}</span><img class="enemy-image portrait-image" src="${safe(asset)}" alt="" draggable="false"></span>`;
+  }
+  function battleLandscape(r,dungeon=false){
+    const asset=L.assetManifest?.battleScenery?.[dungeon?"dungeon":r.id];
+    if(!asset)return landscape(r);
+    return `<div class="landscape scenic-landscape" aria-hidden="true">${landscape(r)}<img class="portrait-image scenery-image ${dungeon?"dungeon-scene":""}" src="${asset}" alt="" draggable="false"></div>`;
+  }
   function landscape(r){
     return `<svg viewBox="0 0 800 260" preserveAspectRatio="xMidYMid slice" class="landscape" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0c1826"/><stop offset="1" stop-color="${r.accent}" stop-opacity=".36"/></linearGradient></defs><rect width="800" height="260" fill="url(#sky)"/><circle cx="635" cy="58" r="42" fill="${r.accent}" opacity=".22"/><circle cx="635" cy="58" r="58" fill="none" stroke="${r.accent}" opacity=".2"/><path d="M0 187L95 95L160 147L240 56L328 164L400 108L478 161L570 86L660 154L740 81L800 140V260H0Z" fill="#172a36" opacity=".8"/><path d="M0 217L87 158L169 215L250 140L352 213L460 152L535 204L638 136L724 209L800 170V260H0Z" fill="#14212d"/><path d="M0 238Q160 198 320 238T640 231T800 224V260H0Z" fill="#0c1621"/><g fill="${r.accent}" opacity=".43"><circle cx="117" cy="40" r="2"/><circle cx="212" cy="65" r="1.6"/><circle cx="390" cy="36" r="2"/><circle cx="518" cy="61" r="1.5"/><circle cx="713" cy="36" r="2"/></g><g stroke="${r.accent}" opacity=".12" fill="none"><path d="M40 250V120H74V250M48 155H66M702 250V95H731V250M710 125H723"/><path d="M320 238L480 238L530 260H270Z"/></g></svg>`;
   }
-  L.art={portrait,showcase,enemy,landscape};
+  L.art={portrait,showcase,enemy,enemyAsset,landscape,battleLandscape};
 })(globalThis.Lucky ||= {});

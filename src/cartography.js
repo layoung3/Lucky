@@ -24,7 +24,9 @@
     if(t.terrain==="grove"){
       const placements=[[-16,-9,11,17],[-4,-15,13,20],[6,-9,11,17],[-10,-2,12,19],[1,-1,12,19]];
       art=placements.map(([a,b,w,h],i)=>use("map-tree",a+(n>>(i*3)&3)-1,b,w,h)).join("");
-      if(b==="ash")art+=`<path d="M-14 13L-11 9M9 14l2-4" stroke="#d8a26f" stroke-width="1"/>`;
+      if(b==="ash")art=`<g class="ash-wood">${art}</g><path d="M-14 13L-11 9M9 14l2-4" stroke="#d8a26f" stroke-width="1"/>`;
+      else if(b==="mist")art=`<g class="mist-wood">${art}</g><ellipse cx="0" cy="10" rx="17" ry="3" fill="#c6c7ee" opacity=".2"/>`;
+      else if(b==="stone")art=`<g class="highland-wood">${art}</g>`;
     }else if(t.terrain==="rock"){
       art=use("map-mountain",-17,-12,34,27)+`<path d="M-16 13l4-3 4 3M8 16l3-4 4 2" fill="none" stroke="#c0b89a" opacity=".6"/>`;
     }else if(t.terrain==="water"){
@@ -42,8 +44,13 @@
     else if(a?.kind==="gather")art=use("map-crystal",-14,-12,28,25);
     else if(a?.kind==="enemy")art=use("map-threat",-12,-12,24,24);
     else if(a?.kind==="boss")art=use("map-boss",-14,-15,28,30);
-    if(here)art=use("map-player",-14,-25,28,37);
+    if(here)art+=(a?.kind==="town"||a?.kind==="dungeon")?use("map-player",5,-20,21,27):use("map-player",-14,-25,28,37);
     return art?`<g class="map-marker" transform="translate(${x} ${y})">${art}</g>`:"";
   }
-  L.cartography={defs,tile,marker};
+  function placeLabel(t,x,y,conquered=false){
+    if(!t.known||!t.poi)return "";
+    const p=t.poi,raw=p.name||"",safe=raw.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),width=Math.max(34,Math.min(106,raw.length*4.1+10));
+    return `<g class="place-label" transform="translate(${x} ${y+14})"><rect x="${-width/2}" y="0" width="${width}" height="11" rx="2" fill="#111e30" fill-opacity=".92" stroke="${conquered?"#97cda2":p.kind==="town"?"#d9b87a":"#aa99d7"}" stroke-width=".65"/><text y="7.7" text-anchor="middle" fill="#f1e4c6" font-size="6.7" font-weight="600">${safe}</text></g>`;
+  }
+  L.cartography={defs,tile,marker,placeLabel};
 })(globalThis.Lucky ||= {});

@@ -63,15 +63,17 @@
   const polygon=(x,y,r=radius-1)=>Array.from({length:6},(_,i)=>{const a=(60*i-30)*Math.PI/180;return `${(x+r*Math.cos(a)).toFixed(2)},${(y+r*Math.sin(a)).toFixed(2)}`;}).join(" ");
   function mapSVG(){
     const w=zoom===5?490:zoom===8?720:1050,h=zoom===5?410:zoom===8?600:880,base=xy(camera.q,camera.r),D=L.cartography;
+    const labels=[];
     const tiles=W.range(camera,zoom).map(p=>{
       const t=W.view(s,p.q,p.r),pos=xy(p.q,p.r),x=pos.x-base.x,y=pos.y-base.y,biome=t.known?C.B[t.biome]:null;
       const here=p.q===s.pos.q&&p.r===s.pos.r,adj=W.dist(s.pos,p)===1,sel=selected?.q===p.q&&selected?.r===p.r;
       const fill=biome?(t.terrain==="water"?(t.visible?"#426d7c":"#293f55"):t.visible?biome.color:biome.dark):"#151e30";
       const marker=t.poi||t.activity,title=t.known?(t.poi?`${t.poi.name} · ${t.poi.kind}`:t.activity?`${t.activity.kind} · ${biome.name}`:`${biome.name} · ${t.terrain}`):"Unexplored";
       const points=polygon(x,y);
+      if(t.known&&t.poi&&(zoom===5||t.poi.kind==="town"||here||sel))labels.push(D.placeLabel(t,x,y,!!s.conquered[t.poi.id]));
       return `<g class="hex ${adj?"adjacent":""} ${here?"here":""} ${sel?"inspected":""} ${!t.known?"unexplored":t.visible?"visible":"remembered"}" data-q="${p.q}" data-r="${p.r}" role="button" tabindex="${adj?0:-1}" aria-label="${esc(title)} (${p.q}, ${p.r})"><title>${esc(title)}</title><polygon class="hex-cell" points="${points}" fill="${fill}" stroke="${here||sel?"#f7d795":adj?"#b3c8b6":t.visible?"#48606a":"#28394b"}" stroke-width="${here?2.2:sel?1.8:adj?.9:.6}"/>${t.known?`<polygon points="${points}" fill="url(#terrain-light)" class="terrain-light"/>`:""}${D.tile(s,t,x,y)}${D.marker(t,x,y,here)}${!here&&marker?.kind==="dungeon"&&s.conquered[marker.id]?`<circle cx="${x+11}" cy="${y+10}" r="4" fill="#9cdda8" stroke="#1c3c3a" stroke-width="1"/>`:""}${here?`<text class="player-map-label" x="${x}" y="${y+20}" text-anchor="middle" font-size="6.8" font-weight="bold" fill="#fff1c5">PARTY</text>`:""}</g>`;
     }).join("");
-    return `<svg class="hex-map" viewBox="${-w/2} ${-h/2} ${w} ${h}" role="group" aria-label="Procedural hex map">${D.defs()}${tiles}</svg>`;
+    return `<svg class="hex-map" viewBox="${-w/2} ${-h/2} ${w} ${h}" role="group" aria-label="Procedural hex map">${D.defs()}${tiles}<g class="map-place-labels" aria-hidden="true">${labels.join("")}</g></svg>`;
   }
   function localInfo(){
     const p=W.at(s.seed,s.pos.q,s.pos.r,s),reg=W.region(s.seed,p.region),poi=p.poi;
@@ -85,7 +87,7 @@
     const t=W.view(s,selected.q,selected.r);
     if(!t.known)return `<h3>Unexplored hex (${selected.q}, ${selected.r})</h3><p>Travel nearby to reveal its terrain.</p>`;
     const reg=W.region(s.seed,t.region),a=t.activity;
-    return `${t.biome==="wood"&&t.known?'<div class="inspector-scenery" aria-hidden="true"></div>':""}<h3>${esc(t.poi?.name||reg.name)}</h3><p>(${t.q}, ${t.r}) · ${t.visible?"In sight":"Remembered terrain"} · Lv ${reg.min}–${reg.max}</p>${t.poi?.kind==="dungeon"?`<p>Dungeon Lv ${t.poi.level} · ${C.difficulties[t.poi.difficulty].name} · ${t.poi.floors} floors${s.conquered[t.poi.id]?" · Conquered":""}</p>`:""}${t.poi?.kind==="town"?`<p>Town tier ${t.poi.tier}</p>`:""}${a?`<p class="reward">${esc(a.name||(a.kind==="enemy"?"Enemy patrol":"Gathering node · "+C.resources[a.material]))}${a.level?" · Lv "+a.level+(a.count?" · "+a.count+" enemies":"")+(W.clock({moves:s.moves+1}).night?" · night strength +12%":""):""}</p>`:t.visible?"<p>No current activity.</p>":"<p>Current enemies and events are hidden by fog of war.</p>"}`;
+    return `${t.known?`<div class="inspector-scenery biome-${esc(t.biome)}" aria-hidden="true">${A.battleLandscape(reg.biome,false)}</div>`:""}<h3>${esc(t.poi?.name||reg.name)}</h3><p>(${t.q}, ${t.r}) · ${t.visible?"In sight":"Remembered terrain"} · Lv ${reg.min}–${reg.max}</p>${t.poi?.kind==="dungeon"?`<p>Dungeon Lv ${t.poi.level} · ${C.difficulties[t.poi.difficulty].name} · ${t.poi.floors} floors${s.conquered[t.poi.id]?" · Conquered":""}</p>`:""}${t.poi?.kind==="town"?`<p>Town tier ${t.poi.tier}</p>`:""}${a?`<p class="reward">${esc(a.name||(a.kind==="enemy"?"Enemy patrol":"Gathering node · "+C.resources[a.material]))}${a.level?" · Lv "+a.level+(a.count?" · "+a.count+" enemies":"")+(W.clock({moves:s.moves+1}).night?" · night strength +12%":""):""}</p>`:t.visible?"<p>No current activity.</p>":"<p>Current enemies and events are hidden by fog of war.</p>"}`;
   }
 
   function starterPage(){
@@ -165,7 +167,7 @@
   function idleScene(){
     const i=s.idle,d=W.dungeon(s.seed,i.queue[i.index]||""),reg=d?W.region(s.seed,d.region):W.region(s.seed,W.regionId(s.pos.q,s.pos.r)),crew=i.party.length?i.party:s.party;
     const floor=d?Math.min(d.floors,1+Math.floor(i.elapsed/C.idleMs*d.floors)):1,enemy=d?{name:floor===d.floors?d.name+" Guardian":reg.biome.enemies[(floor-1)%reg.biome.enemies.length],element:reg.biome.type,boss:floor===d.floors}:null;
-    return `${A.landscape(reg.biome)}<div class="idle-party">${crew.map(id=>`<div style="--hero:${H[id].color}">${A.portrait(H[id])}<b>${name(id)}</b></div>`).join("")}</div><div class="idle-spark">✦</div><div class="idle-foe">${enemy?A.enemy(enemy,reg.biome.accent):'<div class="ghost">◆</div>'}<b>${esc(enemy?.name||"Awaiting expedition")}</b></div>`;
+    return `${A.battleLandscape(reg.biome,!!d)}<div class="idle-party">${crew.map(id=>`<div style="--hero:${H[id].color}">${A.portrait(H[id])}<b>${name(id)}</b></div>`).join("")}</div><div class="idle-spark">✦</div><div class="idle-foe">${enemy?A.enemy(enemy,reg.biome.accent,reg.biome.id):'<div class="ghost">◆</div>'}<b>${esc(enemy?.name||"Awaiting expedition")}</b></div>`;
   }
   function idleTotals(){return [["Clears",s.idle.clears],["Gold",s.idle.earned.gold||0],["XP / hero",s.idle.earned.xp||0],["Materials",C.materials.reduce((n,k)=>n+(s.idle.earned[k]||0),0)]].map(([k,v])=>`<div><b>${fmt(v)}</b><small>${k}</small></div>`).join("");}
   function journalPage(){
