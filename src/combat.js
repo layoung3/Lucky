@@ -283,7 +283,7 @@
         case "regen":heal(s,recipient,restore);unit(s,recipient).regen=3;unit(s,recipient).regenPower=Math.max(1,Math.round(restore*.24));break;
         case "drain":heal(s,id,damage(s,id,e,p)*.35*(h.trait==="healing"?1.15:1));break;
         case "sacrifice":s.heroes[id].hp=Math.max(1,s.heroes[id].hp-Math.round(a.hp*.08));damage(s,id,e,p);break;
-        case "cleanse":heal(s,recipient,restore);shield(s,recipient,restore*.55);unit(s,recipient).weak=0;unit(s,recipient).slow=0;unit(s,recipient).burn=0;unit(s,recipient).poison=0;break;
+        case "cleanse":heal(s,recipient,restore);shield(s,recipient,restore*.55);unit(s,recipient).weak=0;unit(s,recipient).slow=0;unit(s,recipient).burn=0;unit(s,recipient).poison=0;unit(s,recipient).burnPower=0;unit(s,recipient).poisonPower=0;break;
         case "double":damage(s,id,e,p);damage(s,id,e,p);break;
         case "intercept":u.guard=true;shield(s,id,restore);status(s,u,"taunt",2,"hero");break;
         case "riposte":damage(s,id,e,p);u.guard=true;break;
@@ -292,7 +292,7 @@
         case "rendAll":alive.forEach(x=>{damage(s,id,x,p);status(s,x,"weak",2,"enemy");});break;
         case "hasteAll":living(s).forEach(x=>{const v=unit(s,x);status(s,v,"haste",2,"hero");shiftMeter(s,v,"hero",12,"Quickening");});break;
         case "transfusion":heal(s,weak,damage(s,id,e,p)*.35*(h.trait==="healing"?1.15:1));break;
-        case "purge":living(s).forEach(x=>{heal(s,x,restore);const v=unit(s,x);for(const k of ["weak","slow","burn","poison"])v[k]=0;});break;
+        case "purge":living(s).forEach(x=>{heal(s,x,restore);const v=unit(s,x);for(const k of ["weak","slow","burn","poison","burnPower","poisonPower"])v[k]=0;});break;
         case "regenAll":living(s).forEach(x=>{heal(s,x,restore);const v=unit(s,x);v.regen=3;v.regenPower=Math.max(1,Math.round(restore*.24));});break;
         case "vengeance":damage(s,id,e,p*(2-s.heroes[id].hp/a.hp));break;
         case "rally":living(s).forEach(x=>{if(x!==id)gain(unit(s,x),1);status(s,unit(s,x),"buff",2,"hero");});break;
