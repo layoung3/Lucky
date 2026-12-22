@@ -11,16 +11,38 @@
       return d===1?1.15:.85;
     }return 1;
   }
+  // One selectable focus per awakening. Balanced reproduces the old +9%
+  // all-stat awakening; focused builds trade some general stats for a specialty.
+  function focusOptions(s,id){
+    const h=H[id],u=s.heroes[id];if(!h||!u)return [];
+    const options=[{id:"balanced",name:"Harmony",desc:"+4% HP, ATK and DEF"},{id:"hp",name:"Vitality",desc:"+10% HP"},{id:"atk",name:"Force",desc:"+10% ATK"},{id:"def",name:"Aegis",desc:"+10% DEF"},{id:"speed",name:"Tempo",desc:"+3 speed before diminishing returns"}];
+    allSkills(h).forEach((k,i)=>{if(k.unlock<=u.level&&k.power>0)options.push({id:"skill:"+i,name:k.name,desc:"+7% base skill power"});});
+    return options;
+  }
+  function normalizeFocuses(s,id){
+    const u=s.heroes[id];if(!u)return [];
+    const valid=new Set(focusOptions(s,id).map(x=>x.id)),rank=clamp(Math.floor(u.rank||0),0,C.maxAwakening);
+    return Array.from({length:rank},(_,i)=>valid.has(u.focuses?.[i])?u.focuses[i]:"balanced");
+  }
+  function focusTotals(s,id){
+    const f=normalizeFocuses(s,id),count=k=>f.filter(x=>x===k).length,base=f.length*5+count("balanced")*4;
+    return {hp:base+count("hp")*10,atk:base+count("atk")*10,def:base+count("def")*10,speed:count("speed")*3,skills:Array.from({length:4},(_,i)=>count("skill:"+i)*7)};
+  }
   function stats(s,id){
-    const h=H[id],u=s.heroes[id],m=scale(u.level)*(1+u.rank*.09),v={hp:h.hp*m,atk:h.atk*m,def:h.def*m,speed:h.speed+Math.min(10,Math.floor((u.level-1)*.25)),pierce:0,sp:h.trait==="startSP"?3:1};
+    const h=H[id],u=s.heroes[id],m=scale(u.level),f=focusTotals(s,id),v={hp:h.hp*m*(1+f.hp/100),atk:h.atk*m*(1+f.atk/100),def:h.def*m*(1+f.def/100),speed:h.speed+Math.min(10,Math.floor((u.level-1)*.25))+f.speed,pierce:0,sp:h.trait==="startSP"?3:1};
     if(h.trait==="frontArmor"&&s.party.find(x=>s.heroes[x].hp>0)===id)v.def*=1.15;
     for(const gid of Object.values(u.gear)){const g=s.gear.find(x=>x.id===gid);if(g)for(const [k,n] of Object.entries(g.stats))v[k]=(v[k]||0)+n;}
-    for(const k of ["hp","atk","def"])v[k]=Math.round(v[k]);const bonus=Math.max(0,v.speed-h.speed);v.speed=clamp(Math.round(h.speed+Math.min(24,bonus<=12?bonus:12+(bonus-12)*.35)),72,145);v.sp=clamp(v.sp,0,5);return v;
+    for(const k of ["hp","atk","def"])v[k]=Math.round(v[k]);const bonus=Math.max(0,v.speed-h.speed);v.speed=clamp(Math.round(h.speed+Math.min(24,bonus<=12?bonus:12+(bonus-12)*.35)),72,145);v.sp=clamp(v.sp,0,C.maxSP);return v;
+  }
+  // Extra growth after the introductory region. Independent of party level.
+  function enemyGrowth(level){
+    const n=clamp(level-4,0,32);
+    return {hp:1+.018*n,atk:1+.024*n,def:1+.03*n};
   }
   function enemy(seed,biome,level,id,factor=1,boss=false){
     const m=scale(level),n=L.world.hash(seed,id,"species")%biome.enemies.length,name=boss?biome.boss:biome.enemies[n],type=boss?biome.type:biome.enemyTypes[n];
-    const hp=Math.round(96*m*factor*(boss?3.6:1)),atk=Math.round(24*m*factor*(boss?1.36:1));
-    return {id,name,type,level,hp,maxHp:hp,atk,def:Math.round(4*m*factor),speed:88+L.world.hash(seed,id,"speed")%17+Math.min(10,Math.floor((level-1)*.25))+(boss?2:0),boss,expose:0,stun:0,weak:0,slow:0,burn:0,burnPower:0,poison:0,poisonPower:0};
+    const g=enemyGrowth(level),hp=Math.round(96*m*factor*(boss?3.6:1)*g.hp),atk=Math.round(24*m*factor*(boss?1.36:1)*g.atk);
+    return {id,name,type,level,hp,maxHp:hp,atk,def:Math.round(4*m*factor*g.def),speed:88+L.world.hash(seed,id,"speed")%17+Math.min(10,Math.floor((level-1)*.25))+(boss?2:0),boss,expose:0,stun:0,weak:0,slow:0,burn:0,burnPower:0,poison:0,poisonPower:0};
   }
   const living=s=>s.party.filter(id=>s.heroes[id]?.hp>0),foesAlive=b=>b.foes.filter(e=>e.hp>0);
   // Pure simulation stays synchronous. The optional capture tape stores immutable
@@ -53,7 +75,7 @@
     for(const n of [...preferred,0,1])if(valid(n)&&!out.includes(n)&&out.length<2)out.push(n);
     return out;
   }
-  function activeSkills(s,id){const h=H[id];return h?normalizeLoadout(s,id).map(i=>allSkills(h)[i]):[];}
+  function activeSkills(s,id){const h=H[id];if(!h)return [];const f=focusTotals(s,id);return normalizeLoadout(s,id).map(i=>{const k=allSkills(h)[i];return {...k,power:Math.round(k.power*(1+f.skills[i]/100)*1000)/1000,awakenBonus:f.skills[i]};});}
   function targetKind(s,action){
     if(action==="normal")return "enemy";
     if(action==="guard")return "none";
@@ -166,7 +188,7 @@
       v.meter=legacy?(position===oldCursor?GAUGE:position>oldCursor?Math.max(100,850-(position-oldCursor-1)*120):0):clamp(Number(v.meter)||0,0,GAUGE);
       v.turns=legacy?Math.max(0,oldRound-1+(position>=0&&position<oldCursor?1:0)):Math.max(0,Math.floor(v.turns||0));
       v.stunResist=Math.max(0,Math.min(1,Math.floor(v.stunResist||0)));
-      if(side==="hero"){v.basicCount=Math.max(0,Math.floor(v.basicCount||0));v.killsThisAction=0;v.shieldTurns=v.shield>0?(legacy?2:Math.max(1,Math.floor(v.shieldTurns||2))):0;}
+      if(side==="hero"){v.sp=clamp(Math.floor(v.sp||0),0,C.maxSP);v.basicCount=Math.max(0,Math.floor(v.basicCount||0));v.killsThisAction=0;v.shieldTurns=v.shield>0?(legacy?2:Math.max(1,Math.floor(v.shieldTurns||2))):0;}
       else v.attacks=legacy?v.turns:Math.max(0,Math.floor(v.attacks||0));
       if(legacy)for(const k of [...personalStatuses,...dotTags,"regen","stun"])v[k]=Math.max(0,Math.min(k==="stun"?1:3,Math.floor(v[k]||0)));
     }
@@ -179,7 +201,7 @@
     if(!b.actor||b.actor.side!=="hero"||!isAlive(s,b.actor)){b.actor=null;b.turnStarted=false;settle(s);return;}
     b.index=b.units.findIndex(u=>u.id===b.actor.id);b.order=[{...b.actor}];b.cursor=0;b.started=true;b.turnStarted=true;
   }
-  function gain(u,n){u.sp=clamp(u.sp+n,0,5);}
+  function gain(u,n){u.sp=clamp(u.sp+n,0,C.maxSP);}
   function shield(s,id,n){
     const u=unit(s,id);if(!u||s.heroes[id].hp<=0)return;const old=u.shield;
     u.shield=Math.max(old,Math.min(Math.round(stats(s,id).hp*.35),old+Math.round(n)));
@@ -217,7 +239,7 @@
       let weight=[1.6,1,.85][slot]||1;
       if(["Vanguard","Sentinel"].includes(h.role))weight*=1.65;
       if(profile==="hunter")weight*=.7+2.8*(1-u.hp/a.hp);
-      if(profile==="disruptor")weight*=.7+.36*v.sp;
+      if(profile==="disruptor")weight*=.7+1.8*v.sp/C.maxSP;
       return weight;
     });
     let roll=L.world.roll(s.seed,b.info.id||"",e.id,b.round,b.seq,"target")*weights.reduce((a,n)=>a+n,0);
@@ -309,8 +331,8 @@
   }
   function auto(s){
     const b=s.battle,id=current(s);if(!b||!id)return false;const h=H[id],u=unit(s,id),weak=living(s).slice().sort((a,z)=>s.heroes[a].hp/stats(s,a).hp-s.heroes[z].hp/stats(s,z).hp)[0],hurt=s.heroes[weak].hp/stats(s,weak).hp<.65,dead=s.party.find(x=>s.heroes[x].hp<=0),e=foesAlive(b).slice().sort((a,z)=>a.hp-z.hp)[0];
-    for(const i of [0,1]){const sk=activeSkills(s,id)[i],f=sk.effect;if(sk.cost>u.sp)continue;if(["heal","healAll","regen","revive","cleanse","triage","purge","regenAll"].includes(f)&&!hurt&&!(f==="revive"&&dead)&&!((f==="cleanse"||f==="purge")&&b.units.some(x=>x.weak||x.slow||x.burn||x.poison)))continue;if(["ward","fortify","intercept"].includes(f)&&b.units.some(x=>x.shield>stats(s,x.id).hp*.15))continue;if(f==="charge"&&(living(s).length<2||b.units.every(x=>x.id===id||s.heroes[x.id].hp<=0||x.sp>=4)))continue;if((f==="buffAll"||f==="rally")&&u.buff)continue;if(f==="hasteAll"&&b.units.every(x=>x.haste>0||s.heroes[x.id].hp<=0))continue;if(f==="stun"&&(e.boss||e.stun||e.stunResist))continue;if(f==="accelerate"){const best=b.units.filter(x=>s.heroes[x.id].hp>0&&!x.haste).sort((a,z)=>stats(s,z.id).atk-stats(s,a.id).atk)[0];if(!best||s.party.length<2)continue;return act(s,"skill"+i,e.id,best.id);}return act(s,"skill"+i,e.id,f==="revive"&&dead?dead:weak);}
+    for(const i of [0,1]){const sk=activeSkills(s,id)[i],f=sk.effect;if(sk.cost>u.sp)continue;if(["heal","healAll","regen","revive","cleanse","triage","purge","regenAll"].includes(f)&&!hurt&&!(f==="revive"&&dead)&&!((f==="cleanse"||f==="purge")&&b.units.some(x=>x.weak||x.slow||x.burn||x.poison)))continue;if(["ward","fortify","intercept"].includes(f)&&b.units.some(x=>x.shield>stats(s,x.id).hp*.15))continue;if(f==="charge"&&(living(s).length<2||b.units.every(x=>x.id===id||s.heroes[x.id].hp<=0||x.sp>=C.maxSP-1)))continue;if((f==="buffAll"||f==="rally")&&u.buff)continue;if(f==="hasteAll"&&b.units.every(x=>x.haste>0||s.heroes[x.id].hp<=0))continue;if(f==="stun"&&(e.boss||e.stun||e.stunResist))continue;if(f==="accelerate"){const best=b.units.filter(x=>s.heroes[x.id].hp>0&&!x.haste).sort((a,z)=>stats(s,z.id).atk-stats(s,a.id).atk)[0];if(!best||s.party.length<2)continue;return act(s,"skill"+i,e.id,best.id);}return act(s,"skill"+i,e.id,f==="revive"&&dead?dead:weak);}
     return act(s,"normal",e.id,weak);
   }
-  L.combat={stats,affinity,enemy,make,current,order,living,foesAlive,heal,act,auto,settle,snapshot,emit,capture,targetKind,allSkills,normalizeLoadout,activeSkills,enemyProfile,chooseEnemyTargets,GAUGE,effectiveSpeed,normalGain,basicDescription,advanceMeters,forecast,restoreBattle,sweepDue,shiftMeter};
+  L.combat={stats,affinity,enemy,make,current,order,living,foesAlive,heal,act,auto,settle,snapshot,emit,capture,targetKind,allSkills,normalizeLoadout,activeSkills,enemyProfile,chooseEnemyTargets,GAUGE,effectiveSpeed,normalGain,basicDescription,advanceMeters,forecast,restoreBattle,sweepDue,shiftMeter,enemyGrowth,focusOptions,normalizeFocuses,focusTotals};
 })(globalThis.Lucky ||= {});

@@ -39,29 +39,45 @@
   }
   function range(pos,n){const a=[];for(let dq=-n;dq<=n;dq++)for(let dr=Math.max(-n,-dq-n);dr<=Math.min(n,-dq+n);dr++)a.push({q:pos.q+dq,r:pos.r+dr});return a;}
   function vision(s){return 5+Math.max(0,...s.party.filter(id=>s.heroes[id]?.hp>0).map(id=>C.H[id].vision||0));}
-  function reveal(s){for(const p of range(s.pos,vision(s)))s.known[key(p.q,p.r)]=true;}
-  // Each step independently rolls the boss movement. Cache the deterministic walk
-  // so map rendering does not repeatedly simulate the same history.
+  function reveal(s){
+    const towns=[];
+    for(const p of range(s.pos,vision(s))){
+      const k=key(p.q,p.r);if(!s.known[k]){const t=at(s.seed,p.q,p.r,s);if(t.poi?.kind==="town")towns.push(t.poi);}
+      s.known[k]=true;
+    }
+    return towns;
+  }
+  // Boss walks are deterministic. A saved anchor records steps on which a
+  // player destination was reserved; other regions can catch up lazily.
   const bossCache=new Map();
+  function bossCells(s,reg){
+    return range(reg.center,5).filter(p=>regionId(p.q,p.r)===reg.id&&(reg.ring>0||dist(reg.center,p)>=4)&&!at(s.seed,p.q,p.r,s).poi);
+  }
+  function bossStep(s,reg,state,n,reserved=[]){
+    const here={q:state.q,r:state.r},blocked=p=>reserved.some(x=>x.q===p.q&&x.r===p.r);
+    if(roll(s.seed,reg.id,n,"boss-move")>=.30)return {...here,moves:n};
+    const options=dirs.map(([dq,dr])=>({q:here.q+dq,r:here.r+dr})).filter(p=>regionId(p.q,p.r)===reg.id&&dist(reg.center,p)<=5&&(reg.ring>0||dist(reg.center,p)>=4)&&!at(s.seed,p.q,p.r,s).poi&&!blocked(p));
+    return {...(options.length?pick(options,s.seed,reg.id,n,"boss-direction"):here),moves:n};
+  }
   function boss(s,id){
     if(s.bossKills[id])return null;
-    const reg=region(s.seed,id),legacy=reg.dungeons.map(d=>s.legacyDungeons?.[d.id]?"1":"0").join(""),cacheKey=s.seed+"|"+id+"|"+legacy;
+    const reg=region(s.seed,id),legacy=reg.dungeons.map(d=>s.legacyDungeons?.[d.id]?"1":"0").join(""),saved=s.bossPatrols?.[id];
+    const anchor=saved&&Number.isInteger(saved.moves)&&saved.moves<=s.moves&&Number.isInteger(saved.q)&&Number.isInteger(saved.r)&&regionId(saved.q,saved.r)===id?saved:null;
+    const cacheKey=s.seed+"|"+id+"|"+legacy+"|"+(anchor?anchor.q+","+anchor.r+"@"+anchor.moves:"origin");
     let state=bossCache.get(cacheKey);
-    if(!state||state.moves>s.moves){
-      const cells=range(reg.center,5).filter(p=>regionId(p.q,p.r)===id&&(!reg.ring?dist(reg.center,p)>=4:true)&&!at(s.seed,p.q,p.r,s).poi);
-      const pos=pick(cells,s.seed,id,"boss-start");
-      state={q:pos.q,r:pos.r,moves:0};
-      bossCache.set(cacheKey,state);
-      if(bossCache.size>256)bossCache.delete(bossCache.keys().next().value);
-    }
-    for(let n=state.moves+1;n<=s.moves;n++){
-      if(roll(s.seed,id,n,"boss-move")<.30){
-        const options=dirs.map(([dq,dr])=>({q:state.q+dq,r:state.r+dr})).filter(p=>regionId(p.q,p.r)===id&&dist(reg.center,p)<=5&&(reg.ring>0||dist(reg.center,p)>=4)&&!at(s.seed,p.q,p.r,s).poi);
-        if(options.length){const p=pick(options,s.seed,id,n,"boss-direction");state.q=p.q;state.r=p.r;}
-      }
-    }
-    state.moves=s.moves;
+    if(!state||state.moves>s.moves){const pos=anchor||pick(bossCells(s,reg),s.seed,id,"boss-start");state={q:pos.q,r:pos.r,moves:anchor?.moves||0};}
+    for(let n=state.moves+1;n<=s.moves;n++)state=bossStep(s,reg,state,n);
+    bossCache.set(cacheKey,state);if(bossCache.size>256)bossCache.delete(bossCache.keys().next().value);
     return {kind:"boss",id:"boss:"+id,region:id,q:state.q,r:state.r,name:reg.biome.boss,level:reg.max+1};
+  }
+  function advanceBosses(s,from,to){
+    s.bossPatrols||={};const next=s.moves+1;
+    for(const id of new Set([regionId(from.q,from.r),regionId(to.q,to.r)])){
+      const old=boss(s,id);if(!old)continue;
+      // A deliberate move onto a displayed boss starts combat. Otherwise it
+      // may patrol, but cannot enter either reserved party tile this step.
+      s.bossPatrols[id]=old.q===to.q&&old.r===to.r?{q:old.q,r:old.r,moves:next}:bossStep(s,region(s.seed,id),old,next,[from,to]);
+    }
   }
   function activityEpoch(seed,q,r,moves){
     // Stagger independent refreshes: in each 8-step block a tile has a 64%
@@ -90,6 +106,10 @@
     return null;
   }
   function dawn(s){return Math.floor((clockRules.startMinutes+s.moves*clockRules.minutesPerStep-clockRules.nightEnd)/1440)+1;}
+  function stepsToDawn(s){
+    const minute=(clockRules.startMinutes+s.moves*clockRules.minutesPerStep)%1440;
+    return Math.ceil(((clockRules.nightEnd-minute+1440)%1440||1440)/clockRules.minutesPerStep);
+  }
   function view(s,q,r){
     if(!s.known[key(q,r)])return {q,r,known:false};
     const tile=at(s.seed,q,r,s),visible=dist(s.pos,tile)<=vision(s);
@@ -97,5 +117,5 @@
   }
   function dungeon(seed,id){const m=/^dungeon:(-?\d+,-?\d+):([01])$/.exec(id);return m?region(seed,m[1]).dungeons[Number(m[2])]:null;}
   function town(seed,id){const m=/^town:(-?\d+,-?\d+)$/.exec(id);return m?region(seed,m[1]).town:null;}
-  L.world={S,dirs,key,parse,dist,hash,roll,pick,regionId,region,at,range,vision,reveal,boss,activity,view,dungeon,town,clock,clockRules,dawn,activityEpoch};
+  L.world={S,dirs,key,parse,dist,hash,roll,pick,regionId,region,at,range,vision,reveal,boss,advanceBosses,activity,view,dungeon,town,clock,clockRules,dawn,stepsToDawn,activityEpoch};
 })(globalThis.Lucky ||= {});
