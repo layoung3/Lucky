@@ -22,6 +22,15 @@
     }
     return {id,center,ring,tier,min,max,biome,town,dungeons,name:biome.name+" "+(ring===0?"Reach":roman(ring)+" · "+id)};
   }
+  // The world advances with exploration, never with a real-time waiting gate.
+  const clockRules={startMinutes:480,minutesPerStep:30,nightStart:1200,nightEnd:360,nightStrength:1.12};
+  function clock(s){
+    const minutes=clockRules.startMinutes+Math.max(0,Math.floor(s.moves||0))*clockRules.minutesPerStep;
+    const minuteOfDay=minutes%1440,hour=Math.floor(minuteOfDay/60),minute=minuteOfDay%60;
+    const night=minuteOfDay>=clockRules.nightStart||minuteOfDay<clockRules.nightEnd;
+    const phase=night?"Night":hour<8?"Dawn":hour>=18?"Dusk":"Day";
+    return {day:Math.floor(minutes/1440)+1,hour,minute,phase,night,label:String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0"),factor:night?clockRules.nightStrength:1};
+  }
   function roman(n){return n===1?"I":n===2?"II":n===3?"III":n===4?"IV":n===5?"V":String(n);}
   function at(seed,q,r){
     const reg=region(seed,regionId(q,r)),poi=[reg.town,...reg.dungeons].find(p=>p.q===q&&p.r===r)||null;
@@ -56,5 +65,5 @@
   }
   function dungeon(seed,id){const m=/^dungeon:(-?\d+,-?\d+):([01])$/.exec(id);return m?region(seed,m[1]).dungeons[Number(m[2])]:null;}
   function town(seed,id){const m=/^town:(-?\d+,-?\d+)$/.exec(id);return m?region(seed,m[1]).town:null;}
-  L.world={S,dirs,key,parse,dist,hash,roll,pick,regionId,region,at,range,vision,reveal,boss,activity,view,dungeon,town};
+  L.world={S,dirs,key,parse,dist,hash,roll,pick,regionId,region,at,range,vision,reveal,boss,activity,view,dungeon,town,clock,clockRules};
 })(globalThis.Lucky ||= {});

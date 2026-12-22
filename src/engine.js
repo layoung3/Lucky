@@ -3,7 +3,7 @@
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),nat=n=>Number.isFinite(n)?Math.max(0,Math.floor(n)):0;
   const rec=(id)=>({id,level:1,xp:0,rank:0,echoes:0,hp:H[id].hp,gear:{weapon:null,armor:null,charm:null}});
   function fresh(seed=(Math.random()*4294967296)>>>0,now=Date.now()){
-    const s={version:C.saveVersion,seed:seed>>>0,pos:{q:0,r:0},lastTown:"town:0,0",moves:0,known:{},spent:{},bossKills:{},conquered:{},resources:{gold:90,fate:0,dust:0,wood:5,ore:5,ember:0,crystal:0},items:{tonic:3,salve:1,elixir:0},heroes:{},party:[],starter:null,tutorial:{wins:0,joined:0},trailCarry:{},gear:[],nextGear:1,recipes:[...C.starterRecipes],pity:0,draws:0,quests:{},claimed:{},battle:null,run:null,notice:"Welcome to Alderwatch. Choose your first companion.",log:[],idle:{active:false,queue:[],index:0,elapsed:0,clock:now,clears:0,ledger:{},earned:{},party:[]}};
+    const s={version:C.saveVersion,seed:seed>>>0,pos:{q:0,r:0},lastTown:"town:0,0",moves:0,known:{},spent:{},bossKills:{},conquered:{},resources:{gold:90,fate:0,dust:0,wood:5,ore:5,ember:0,crystal:0},items:{tonic:3,salve:1,elixir:0},heroes:{},party:[],starter:null,tutorial:{wins:0,joined:0},trailCarry:{},gear:[],nextGear:1,recipes:[...C.starterRecipes],pity:0,draws:0,quests:{},claimed:{},battle:null,battleResult:null,run:null,notice:"Welcome to Alderwatch. Choose your first companion.",log:[],idle:{active:false,queue:[],index:0,elapsed:0,clock:now,clears:0,ledger:{},earned:{},party:[]}};
     s.party.forEach(id=>s.heroes[id].hp=B.stats(s,id).hp);W.reveal(s);return s;
   }
   function chooseStarter(s,id){if(s.starter||s.party.length||!C.starters.includes(id)||s.pos.q!==0||s.pos.r!==0)return false;s.starter=id;s.heroes[id]=rec(id);s.party=[id];s.heroes[id].hp=B.stats(s,id).hp;W.reveal(s);tell(s,H[id].name+" joins your party. Visit the town board, then explore the marked practice encounters east of Alderwatch.");return true;}
@@ -23,7 +23,7 @@
   function stopIdle(s,now=Date.now()){if(s.idle.active)advanceIdle(s,now);s.idle.active=false;}
   function move(s,q,r){
     if(!s.starter||s.battle||s.run||!Number.isInteger(q)||!Number.isInteger(r)||W.dist(s.pos,{q,r})!==1)return false;
-    stopIdle(s);s.pos={q,r};s.moves++;
+    stopIdle(s);s.battleResult=null;s.pos={q,r};s.moves++;
     for(const id of s.party){const u=s.heroes[id];if(u.hp<=0)continue;const max=B.stats(s,id).hp;if(u.hp>=max){s.trailCarry[id]=0;continue;}const amount=(s.trailCarry[id]||0)+max*(C.trailHeal+(H[id].trait==="trailHeal"?.004:0));const n=Math.floor(amount);s.trailCarry[id]=amount-n;u.hp=Math.min(max,u.hp+n);if(u.hp===max)s.trailCarry[id]=0;}
     W.reveal(s);
     const t=W.at(s.seed,q,r),reg=W.region(s.seed,t.region),a=W.activity(s,q,r);
@@ -37,8 +37,10 @@
     return true;
   }
   function startWorldBattle(s,a){
-    const reg=W.region(s.seed,a.region),boss=a.kind==="boss",level=a.level;
-    s.battle=B.make(s,boss?"boss":"world",a,[B.enemy(s.seed,reg.biome,level,a.id,boss?1.32:reg.ring===0?.56:1,boss)]);
+    const reg=W.region(s.seed,a.region),boss=a.kind==="boss",level=a.level,clock=W.clock(s);
+    s.battleResult=null;
+    const factor=(boss?1.32:reg.ring===0?.56:1)*clock.factor;
+    s.battle=B.make(s,boss?"boss":"world",{...a,clock},[B.enemy(s.seed,reg.biome,level,a.id,factor,boss)]);
     B.settle(s);
   }
   function floorEnemies(s,d,floor){
@@ -48,11 +50,11 @@
   }
   function startDungeon(s){
     const d=dungeonHere(s);if(!d||!B.living(s).length)return false;stopIdle(s);
-    s.run={id:d.id,floor:1,phase:"combat"};s.battle=B.make(s,"dungeon",{id:d.id,floor:1},floorEnemies(s,d,1));B.settle(s);tell(s,"Entered "+d.name+". Complete all "+d.floors+" floors in one expedition.");return true;
+    s.battleResult=null;s.run={id:d.id,floor:1,phase:"combat"};s.battle=B.make(s,"dungeon",{id:d.id,floor:1},floorEnemies(s,d,1));B.settle(s);tell(s,"Entered "+d.name+". Complete all "+d.floors+" floors in one expedition.");return true;
   }
   function nextFloor(s){
     if(s.battle||!s.run||s.run.phase!=="camp")return false;
-    const d=W.dungeon(s.seed,s.run.id);if(s.run.floor>=d.floors)return false;s.run.floor++;s.run.phase="combat";
+    const d=W.dungeon(s.seed,s.run.id);if(s.run.floor>=d.floors)return false;s.battleResult=null;s.run.floor++;s.run.phase="combat";
     s.battle=B.make(s,"dungeon",{id:d.id,floor:s.run.floor},floorEnemies(s,d,s.run.floor));B.settle(s);return true;
   }
   function retreat(s){
@@ -88,20 +90,42 @@
     s.gear.push(g);return g;
   }
   function finishBattle(s,won){
-    const b=s.battle;if(!b)return;s.battle=null;
-    if(!won){rescue(s);return;}
-    if(b.kind==="dungeon"){
-      const d=W.dungeon(s.seed,s.run.id);
-      if(s.run.floor<d.floors){s.run.phase="camp";tell(s,"Floor "+s.run.floor+" cleared. Use supplies before continuing. Rewards are banked only on a full clear.");return;}
-      const first=!s.conquered[d.id];s.conquered[d.id]=(s.conquered[d.id]||0)+1;s.run=null;award(s,dungeonReward(s,d));
-      track(s,d.region,"delve",1);if(first){add(s,{fate:3,dust:5});unlock(s,"dungeon",d.region,d.difficulty);}
-      const g=dropGear(s,d.level,d.region,d.id+":"+s.conquered[d.id],true);tell(s,"Conquered "+d.name+"! "+(first?"Unlocked for idle expeditions. ":"")+"Loot: "+g.name+".");return;
+    const b=s.battle;if(!b)return;
+    const finalView=B.snapshot(s,b),before={resources:{...s.resources},heroes:Object.fromEntries(s.party.map(id=>[id,{level:s.heroes[id].level,xp:s.heroes[id].xp}])),gear:new Set(s.gear.map(x=>x.id)),recipes:new Set(s.recipes)};
+    const dungeon=b.kind==="dungeon"?W.dungeon(s.seed,s.run.id):null,floor=s.run?.floor||0;
+    const summary={outcome:won?"victory":"defeat",kind:b.kind,encounter:dungeon?dungeon.name:b.foes.map(e=>e.name).join(" · "),floor,floors:dungeon?.floors||0,defeated:b.foes.filter(e=>e.hp<=0).map(e=>e.name),clock:b.info.clock||null,view:finalView,resources:{},xp:[],gear:[],recipes:[],firstConquest:false,banked:false,message:""};
+    B.emit(s,"end",{label:won?"Encounter cleared":"Party defeated",won});
+    s.battle=null;
+    let experience=0;
+    if(!won){rescue(s);}
+    else if(dungeon){
+      if(floor<dungeon.floors){
+        s.run.phase="camp";summary.outcome="floor";
+        tell(s,"Floor "+floor+" cleared. Use supplies before continuing. Rewards are banked only on a full clear.");
+      }else{
+        const first=!s.conquered[dungeon.id];s.conquered[dungeon.id]=(s.conquered[dungeon.id]||0)+1;s.run=null;
+        const rewards=dungeonReward(s,dungeon);experience=rewards.xp;award(s,rewards);
+        track(s,dungeon.region,"delve",1);if(first){add(s,{fate:3,dust:5});unlock(s,"dungeon",dungeon.region,dungeon.difficulty);}
+        const g=dropGear(s,dungeon.level,dungeon.region,dungeon.id+":"+s.conquered[dungeon.id],true);
+        summary.firstConquest=first;summary.banked=true;
+        tell(s,"Conquered "+dungeon.name+"! "+(first?"Unlocked for idle expeditions. ":"")+"Loot: "+g.name+".");
+      }
+    }else{
+      const a=b.info,boss=b.kind==="boss";if(boss)s.bossKills[a.region]=true;else s.spent[a.id]=true;
+      const rewards=worldReward(s,a,boss);experience=rewards.xp;award(s,rewards);
+      track(s,a.region,boss?"boss":"hunt",1);if(!boss&&a.region==="0,0")s.tutorial.wins++;
+      const g=dropGear(s,a.level,a.region,a.id,boss);if(boss)unlock(s,"boss",a.region);
+      summary.banked=true;
+      tell(s,(boss?"World boss defeated!":"Encounter won.")+" +"+(boss?6:1)+" Fate"+(g?" · "+g.name:"")+".");
     }
-    const a=b.info,boss=b.kind==="boss";if(boss)s.bossKills[a.region]=true;else s.spent[a.id]=true;
-    award(s,worldReward(s,a,boss));track(s,a.region,boss?"boss":"hunt",1);if(!boss&&a.region==="0,0")s.tutorial.wins++;
-    const g=dropGear(s,a.level,a.region,a.id,boss);if(boss)unlock(s,"boss",a.region);
-    tell(s,(boss?"World boss defeated!":"Encounter won.")+" +"+(boss?6:1)+" Fate"+(g?" · "+g.name:"")+".");
+    for(const [k,n] of Object.entries(s.resources)){const delta=n-(before.resources[k]||0);if(delta>0)summary.resources[k]=delta;}
+    summary.xp=experience?s.party.map(id=>({id,amount:experience,beforeLevel:before.heroes[id].level,afterLevel:s.heroes[id].level,beforeXp:before.heroes[id].xp,afterXp:s.heroes[id].xp,nextXp:nextXP(s.heroes[id])})):[];
+    summary.gear=s.gear.filter(g=>!before.gear.has(g.id)).map(g=>({...g,stats:{...g.stats}}));
+    summary.recipes=s.recipes.filter(id=>!before.recipes.has(id)).map(id=>({id,name:R[id].name}));
+    summary.message=s.notice;
+    s.battleResult=summary;
   }
+  function acknowledgeBattleResult(s){if(!s.battleResult)return false;s.battleResult=null;return true;}
   function healCost(s){return Math.ceil(s.party.reduce((n,id)=>n+Math.max(0,B.stats(s,id).hp-s.heroes[id].hp),0)*.07);}
   function healTown(s){if(!townHere(s)||!pay(s,{gold:healCost(s)}))return false;stopIdle(s);s.party.forEach(id=>s.heroes[id].hp=B.stats(s,id).hp);W.reveal(s);tell(s,"The inn restores your entire active party.");return true;}
   function useItem(s,item,id){
@@ -174,7 +198,7 @@
   function serialize(s){return JSON.stringify(s);}
   function deserialize(raw,now=Date.now()){
     const s=typeof raw==="string"?JSON.parse(raw):raw;if(!s||s.version!==C.saveVersion||!Number.isInteger(s.seed)||!Number.isInteger(s.pos?.q)||!Number.isInteger(s.pos?.r)||!Array.isArray(s.party)||s.party.length>3||new Set(s.party).size!==s.party.length||(!s.starter&&s.party.length!==0)||(s.starter&&(!C.starters.includes(s.starter)||s.party.length<1||!s.heroes?.[s.starter]))||!s.party.every(id=>H[id]&&s.heroes?.[id])||!s.resources||!s.items||!Array.isArray(s.gear)||!Array.isArray(s.recipes)||!s.idle||!s.known||!s.spent||!s.conquered||!s.bossKills||!s.quests||!s.claimed)throw Error("Invalid or incompatible save.");
-    s.tutorial=s.tutorial||{wins:0,joined:0};s.trailCarry=s.trailCarry||{};
+    s.tutorial=s.tutorial||{wins:0,joined:0};s.trailCarry=s.trailCarry||{};s.battleResult=s.battleResult||null;
     for(const k of Object.keys(C.resources))s.resources[k]=nat(s.resources[k]);for(const k of Object.keys(C.items))s.items[k]=nat(s.items[k]);
     for(const [id,u] of Object.entries(s.heroes)){if(!H[id]||!u.gear||!Number.isFinite(u.hp)||!Number.isInteger(u.level)||u.level<1||u.level>251)throw Error("Invalid hero.");u.hp=clamp(u.hp,0,B.stats(s,id).hp);}
     if(s.run&&!W.dungeon(s.seed,s.run.id))throw Error("Invalid dungeon.");if(s.battle&&(!Array.isArray(s.battle.foes)||!Array.isArray(s.battle.units)))throw Error("Invalid battle.");
@@ -182,5 +206,5 @@
     s.idle.queue=s.idle.queue.filter(id=>s.conquered[id]&&W.dungeon(s.seed,id));if(!s.idle.queue.length||s.battle||s.run)s.idle.active=false;
     s.idle.index=nat(s.idle.index)%Math.max(1,s.idle.queue.length);s.idle.clock=Number.isFinite(s.idle.clock)?Math.min(now,s.idle.clock):now;s.idle.elapsed=clamp(nat(s.idle.elapsed),0,C.idleMs-1);advanceIdle(s,now);W.reveal(s);return s;
   }
-  L.game={fresh,chooseStarter,tell,add,canPay,pay,xp,nextXP,townHere,dungeonHere,move,startWorldBattle,startDungeon,nextFloor,retreat,rescue,finishBattle,worldReward,dungeonReward,healCost,healTown,useItem,assign,craft,craftCost,equip,sell,salvage,summon,attune,awaken,board,accept,claim,abandon,track,startIdle,stopIdle,advanceIdle,serialize,deserialize};
+  L.game={fresh,chooseStarter,tell,add,canPay,pay,xp,nextXP,townHere,dungeonHere,move,startWorldBattle,startDungeon,nextFloor,retreat,rescue,finishBattle,acknowledgeBattleResult,worldReward,dungeonReward,healCost,healTown,useItem,assign,craft,craftCost,equip,sell,salvage,summon,attune,awaken,board,accept,claim,abandon,track,startIdle,stopIdle,advanceIdle,serialize,deserialize};
 })(globalThis.Lucky ||= {});
