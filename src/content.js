@@ -75,9 +75,60 @@
     ["Eclipse Reversal","vengeance",1.65,3,"Deal up to double damage based on your missing HP."]
   ];
   const mastery=(data,level,suffix)=>({name:data[0]+suffix,effect:data[1],power:data[2],cost:data[3],desc:data[4],unlock:level});
+  // Continuous initiative balancing: role baseline plus affinity and individual variance.
+  const speeds=[91,111,98,115,86,106,100,83,104,96,118,94,97,92,110];
+  const affinitySpeed=[0,0,-1,3,-2,-2,1,1];
+  const balance={
+    pierce:[2.15,3,"Strike, ignoring 75% of defense."],
+    aoe:[1.45,4,"Hit every living enemy."],
+    taunt:[1.45,2,"Strike, shield yourself and taunt for 2 of your turns."],
+    heal:[1.65,3,"Heal one living ally."],
+    expose:[1.45,2,"Strike, expose (+20% damage taken) for 2 target turns, and delay meter by 15%."],
+    weaken:[1.4,2,"Strike and reduce enemy attack by 20% for 2 target turns."],
+    buffAll:[0,3,"Increase allies' attack by 25% for 2 of their own turns."],
+    fortify:[1.7,3,"Shield one ally and increase defense by 25% for 2 of their turns."],
+    execute:[1.8,3,"Deal double skill damage below 35% enemy HP."],
+    revive:[1.55,4,"Revive or heal one ally. Revived allies start at 0% meter."],
+    stun:[1.3,4,"Strike and skip a normal foe's next action. Bosses and recently stunned foes are delayed instead."],
+    regen:[1,3,"Heal one ally, then restore a smaller amount at the start of their next 3 turns."],
+    sacrifice:[2.6,3,"Heavy damage; spend 8% own max HP without self-KO."],
+    cleanse:[1.05,3,"Heal, cleanse and shield one ally."],
+    double:[1,2,"Strike twice, applying defense separately."],
+    burn:[1.45,3,"Strike and burn at the start of the target's next 3 turns."],
+    healAll:[.9,4,"Heal every living ally."],
+    poison:[1.15,3,"Strike and poison at the start of the target's next 3 turns."],
+    haste:[1.35,3,"Strike, advance own meter 10%, and gain +20% speed for 2 personal turns."],
+    slow:[1.35,3,"Strike, delay meter 15%, and slow for 2 target turns. Bosses resist part of the effect."],
+    ward:[1.3,3,"Shield all living allies for 2 of their own turns."],
+    charge:[0,3,"Other allies gain 1 SP and 15% meter; caster regains 1 SP. When alone, advance own meter 15% instead."],
+    drain:[1.75,3,"Strike and recover 35% of damage dealt."],
+    intercept:[1.65,3,"Guard, shield yourself and taunt for 2 of your turns."],
+    riposte:[1.65,2,"Strike and guard until your next turn."],
+    triage:[1.25,3,"Heal and shield one living ally."],
+    markAll:[.85,3,"Strike every foe and expose for 2 of their turns."],
+    rendAll:[1,3,"Strike every foe and weaken for 2 of their turns."],
+    hasteAll:[0,4,"Advance all allies by 12% meter and grant +20% speed for 2 of their turns."],
+    transfusion:[1.55,3,"Strike and restore the most injured ally for 35% of damage dealt."],
+    purge:[.8,4,"Heal all living allies and remove burn, poison, slow and weakness."],
+    regenAll:[.65,4,"Heal all living allies and grant 3 personal-turn regeneration."],
+    vengeance:[1.65,3,"Deal up to double damage proportional to missing HP."],
+    rally:[0,4,"Other allies gain 1 SP; all gain +25% attack for 2 personal turns."],
+    delayAll:[.75,3,"Strike every foe and delay their meter by 12%."],
+    accelerate:[0,3,"Advance one ally by 25% meter and grant +20% speed for 2 of their turns."]
+  };
+  const tune=(skill,role)=>{
+    const [power,cost,desc]=balance[skill.effect]||[skill.power,skill.cost,skill.desc];
+    const bonus=role==="Artillery"&&["aoe","pierce"].includes(skill.effect)?1.10:1;
+    return {...skill,power:Math.round(power*bonus*100)/100,cost,desc};
+  };
+  roleMastery[3]=["Ambush Signal","delayAll",.75,3,"Delay every enemy."];
+  affinityMastery[3]=["Thunder Cadence","accelerate",0,3,"Advance an ally."];
   const heroes=kits.flatMap((k,i)=>types.map((t,j)=>{
     const id=k[0]+"-"+t[0].toLowerCase(),starter=starters.includes(id),rarity=starter?3:(i*3+j*5)%10<5?3:(i*3+j*5)%10<8?4:5, female=starter?[false,true,true,true][starters.indexOf(id)]:(i*7+j*3)%5<3;
-    return {id,name:names[i][j],title:k[2]+" of "+t[0],rarity,role:k[1],type:t[0],element:t[0],color:t[1],hp:k[3]+(starter?35:0)+((j%3)-1)*6,atk:k[4]+(starter?4:0)+((j%4)-1)*2,def:k[5]+(starter?2:0)+(j%3),speed:k[6]+((j*7+i)%11)-5,trait:k[7],vision:k[7]==="scout"?2:0,passive:k[8],desc:k[8],skills:[{name:k[9],effect:k[10],power:k[11],cost:k[12],desc:k[13]},{name:t[4]+" · "+["Oath","Dance","Remedy","Trail","Salvo","Scheme","Chorus","Aegis","Requiem","Vision","Ruse","Elixir","Fury","Seal","Volley"][i],effect:t[5],power:t[6],cost:t[7],desc:t[8]}],advancedSkills:[mastery(roleMastery[i],5," · "+t[0]),mastery(affinityMastery[j],12," · "+k[1])],portrait:{female,skin:skin[(i*3+j)%skin.length],hair:(i+j)%3===0?t[2]:hair[(i*5+j*7)%hair.length],eye:t[3],style:(i*3+j)%8,outfit:i%6,accessory:(i+j*2)%7,mark:(i*8+j),accent:t[1]}};
+    const speed=speeds[i]+affinitySpeed[j]+((j*7+i*3)%9)-4,role=k[1];
+    const passive=k[7]==="chargeNormal"?"Every second normal attack generates 2 SP instead of 1.":k[7]==="roundSP"?"Gain 1 SP after every third personal turn.":k[7]==="killSP"?"Gain 1 SP when your action defeats one or more enemies.":k[8];
+    const cadence=["Duelist","Artillery","Sentinel"].includes(role);
+    return {id,name:names[i][j],title:k[2]+" of "+t[0],rarity,role:k[1],type:t[0],element:t[0],color:t[1],hp:k[3]+(starter?35:0)+((j%3)-1)*6,atk:Math.round((k[4]+(starter?4:0)+((j%4)-1)*2)*Math.pow(100/speed,.6)),def:k[5]+(starter?2:0)+(j%3),speed,speedBaseline:speeds[i],cadence,trait:k[7],vision:k[7]==="scout"?2:0,passive,desc:passive,skills:[{name:k[9],effect:k[10],power:k[11],cost:k[12],desc:k[13]},{name:t[4]+" · "+["Oath","Dance","Remedy","Trail","Salvo","Scheme","Chorus","Aegis","Requiem","Vision","Ruse","Elixir","Fury","Seal","Volley"][i],effect:t[5],power:t[6],cost:t[7],desc:t[8]}].map(x=>tune(x,role)),advancedSkills:[mastery(roleMastery[i],5," · "+t[0]),mastery(affinityMastery[j],12," · "+k[1])].map(x=>tune(x,role)),portrait:{female,skin:skin[(i*3+j)%skin.length],hair:(i+j)%3===0?t[2]:hair[(i*5+j*7)%hair.length],eye:t[3],style:(i*3+j)%8,outfit:i%6,accessory:(i+j*2)%7,mark:(i*8+j),accent:t[1]}};
   }));
   return {heroes,starters,pentad:types.slice(0,5).map(t=>t[0]),triad:types.slice(5).map(t=>t[0]),typeColors:Object.fromEntries(types.map(t=>[t[0],t[1]]))};
 })();
