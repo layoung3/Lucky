@@ -1,24 +1,62 @@
 (function installContent(L){
-  const heroes=[
-    {id:"brann",name:"Brann",title:"The Bellwarden",rarity:3,role:"Guardian",type:"Iron",hp:220,atk:27,def:12,art:"bell",color:"#e5ae65",passive:"Frontline armor +15%",skills:[{name:"Bell Guard",cost:2,effect:"ward",power:1.8},{name:"Anchor Slam",cost:3,effect:"stun",power:1.65}]},
-    {id:"rook",name:"Rook",title:"The Last Railway",rarity:3,role:"Striker",type:"Ember",hp:165,atk:43,def:6,art:"rail",color:"#ef876b",passive:"Normal attack generates 2 SP",skills:[{name:"Cinder Rail",cost:3,effect:"hit",power:2.4},{name:"Furnace Sweep",cost:4,effect:"aoe",power:1.35}]},
-    {id:"mira",name:"Mira",title:"Mothlight Courier",rarity:3,role:"Medic",type:"Bloom",hp:155,atk:28,def:7,art:"moth",color:"#9bd9b3",passive:"Starts each battle with 2 SP",startSP:2,skills:[{name:"Lantern Mend",cost:2,effect:"heal",power:2.1},{name:"Moonlit Chorus",cost:4,effect:"healAll",power:1.4}]},
-    {id:"poppy",name:"Poppy",title:"Pocket Orchard",rarity:3,role:"Support",type:"Bloom",hp:175,atk:30,def:8,art:"orchard",color:"#f2abcf",passive:"Starts each battle with 2 SP",startSP:2,skills:[{name:"Seed Choir",cost:2,effect:"charge",power:1},{name:"Fruitfall",cost:3,effect:"healAll",power:1.1}]},
-    {id:"vesper",name:"Vesper",title:"Quiet Cartographer",rarity:4,role:"Controller",type:"Aether",hp:180,atk:39,def:9,art:"map",color:"#b69cfb",passive:"Vision +2 hexes",vision:2,skills:[{name:"Fold the Map",cost:3,effect:"stun",power:1.5},{name:"False Horizon",cost:4,effect:"exposeAll",power:1.1}]},
-    {id:"sable",name:"Sable",title:"Glass Jackal",rarity:4,role:"Striker",type:"Iron",hp:175,atk:48,def:8,art:"jackal",color:"#8de5e8",passive:"+10% damage against exposed foes",skills:[{name:"Shatterstep",cost:2,effect:"expose",power:1.6},{name:"Glass Fang",cost:4,effect:"pierce",power:2.8}]},
-    {id:"kestrel",name:"Kestrel",title:"Storm Kite",rarity:4,role:"Striker",type:"Aether",hp:160,atk:50,def:7,art:"kite",color:"#77baff",passive:"Normal attack generates 2 SP",skills:[{name:"Sky Needle",cost:3,effect:"pierce",power:2.2},{name:"Thunder Wake",cost:4,effect:"aoe",power:1.65}]},
-    {id:"nacre",name:"Nacre",title:"The Pearl Engine",rarity:4,role:"Guardian",type:"Bloom",hp:270,atk:29,def:16,art:"shell",color:"#b8e7d8",passive:"Starts each battle with 2 SP",startSP:2,skills:[{name:"Shell Covenant",cost:2,effect:"ward",power:2.3},{name:"Pearl Tide",cost:3,effect:"healAll",power:1.3}]},
-    {id:"sol",name:"Sol",title:"A Sun in Chains",rarity:5,role:"Striker",type:"Ember",hp:195,atk:57,def:10,art:"sun",color:"#ffd174",passive:"Normal attack generates 2 SP",skills:[{name:"Solar Rupture",cost:3,effect:"hit",power:3.1},{name:"Corona",cost:5,effect:"aoe",power:2.1}]},
-    {id:"nyx",name:"Nyx",title:"The Unwritten Queen",rarity:5,role:"Controller",type:"Aether",hp:210,atk:45,def:11,art:"ink",color:"#cf9cfa",passive:"Vision +1 hex",vision:1,skills:[{name:"Erase the Ending",cost:3,effect:"stun",power:2},{name:"Unwritten Law",cost:4,effect:"exposeAll",power:1.8}]},
-    {id:"tarn",name:"Tarn",title:"Grave of Giants",rarity:5,role:"Guardian",type:"Iron",hp:310,atk:35,def:18,art:"giant",color:"#c7d29c",passive:"Frontline armor +15%",skills:[{name:"Mountain Oath",cost:2,effect:"ward",power:2.8},{name:"Gravequake",cost:4,effect:"aoe",power:1.7}]},
-    {id:"lumen",name:"Lumen",title:"The Choir of One",rarity:5,role:"Medic",type:"Bloom",hp:190,atk:38,def:10,art:"choir",color:"#fff0b6",passive:"Starts each battle with 2 SP",startSP:2,skills:[{name:"Second Dawn",cost:3,effect:"revive",power:1.8},{name:"Thousand Voices",cost:4,effect:"healAll",power:1.9}]}
+  const roster=(function roster(){
+  const types=[
+    ["Ember","#ef9075","#aa4945","#ffc176","Blazing Brand","burn",1.65,3,"Strike and burn for 3 turns."],
+    ["Tide","#75bfe6","#486b9e","#8df4f6","Returning Tide","healAll",1.3,3,"Heal all living allies."],
+    ["Verdant","#91d5a1","#497f68","#b5ea97","Thorn Covenant","poison",1.25,3,"Strike and poison for 4 turns."],
+    ["Volt","#e9d385","#b79148","#fff0a1","Flash Circuit","haste",1.4,3,"Strike and hasten yourself for 3 rounds."],
+    ["Frost","#a8dbe7","#b7cfe1","#8cd6ff","Winter Lock","slow",1.6,3,"Strike and slow the enemy for 3 rounds."],
+    ["Iron","#c7c3bc","#67737e","#c8dded","Steel Vow","ward",1.7,3,"Shield all living allies."],
+    ["Aether","#b5a1ef","#8071b8","#e3baff","Astral Relay","charge",1,3,"Grant other living allies 2 SP; gain 1 SP."],
+    ["Umbral","#db92b9","#514064","#ef98c3","Hollow Verdict","drain",1.9,3,"Damage and recover half of the damage dealt."]
   ];
-  heroes.forEach(h=>{h.element=h.type;h.desc=h.passive;});
+  const kits=[
+    ["vanguard","Vanguard","Frontier Knight",225,38,15,83,"frontArmor","15% extra defense while frontmost.","Oathbreaker","taunt",1.6,2,"Strike, shield yourself, and draw attacks."],
+    ["duelist","Duelist","Blade Dancer",162,48,7,122,"chargeNormal","Normal attacks generate 2 SP.","Crosscut","pierce",2.5,3,"Strike, ignoring 75% of defense."],
+    ["medic","Medic","Field Physician",185,36,10,96,"startSP","Begin each encounter with 3 SP.","First Light","heal",2.6,2,"Heal one living ally."],
+    ["scout","Scout","Pathfinder",173,42,8,134,"scout","Living party vision +2 hexes.","Trail Marker","expose",1.75,2,"Strike and mark a foe for 25% extra damage."],
+    ["artillery","Artillery","Siege Artist",150,55,5,67,"heavyFirst","First damaging action deals 25% extra damage.","Wide Barrage","aoe",1.8,3,"Hit every enemy."],
+    ["saboteur","Saboteur","Silent Agent",165,42,7,117,"statusDamage","15% bonus damage against status-afflicted foes.","Fracture","weaken",1.65,2,"Strike and reduce enemy attack by 25%."],
+    ["conductor","Conductor","Battle Conductor",180,34,9,110,"roundSP","Gain 1 SP every third round.","Rousing Measure","buffAll",1.3,3,"Increase the party's attack by 30% for 3 rounds."],
+    ["sentinel","Sentinel","Bulwark",265,31,19,65,"guardShield","Guard also shields 10% of maximum HP.","Unbroken Line","fortify",2.3,3,"Shield a chosen ally and improve defense."],
+    ["reaper","Reaper","Night Hunter",165,51,7,108,"killSP","Recover 2 SP upon defeating an enemy.","Final Cut","execute",1.9,3,"Double skill damage below 35% enemy HP."],
+    ["oracle","Oracle","Fate Reader",170,37,8,102,"healing","Healing and shields created are 15% stronger.","Second Breath","revive",2,3,"Revive a fallen ally or heal a living one."],
+    ["trickster","Trickster","Phantom",150,44,6,143,"evade","Every third incoming attack deals 60% less.","Broken Rhythm","stun",1.55,3,"Damage and skip a foe's next action."],
+    ["alchemist","Alchemist","Remedy Maker",183,37,9,92,"trailHeal","Recover an extra 0.4% max HP per world step.","Restorative Mist","regen",1.45,2,"Heal a chosen ally and apply regeneration."],
+    ["berserker","Berserker","Bloodbound",210,51,8,97,"lowHP","Below 50% HP, deal 25% extra damage.","Red Reckoning","sacrifice",3.1,3,"Heavy damage; spend 8% own max HP without self-KO."],
+    ["warden","Warden","Hex Warden",200,39,12,88,"shieldStrike","Deal 15% more damage while shielded.","Null Seal","cleanse",1.5,2,"Heal, cleanse and shield a chosen ally."],
+    ["ranger","Ranger","Wind Rider",167,46,7,126,"advantage","Positive affinity advantage is 8 percentage points stronger.","Twin Arrows","double",1.15,2,"Strike twice, applying defense separately."]
+  ];
+  const names=[
+    ["Adrian Vale","Marina Voss","Rowan Thorne","Kaito Ren","Ilya Sokolov","Leon Hart","Selene Ardent","Dorian Vey"],
+    ["Reina Ashford","Kai Moriyama","Elara Reed","Akira Sato","Freya Lind","Cassian Wolfe","Noah Astrin","Mika Kurose"],
+    ["Amelia Ward","Nerissa Hale","Clara Wren","Yuna Takahashi","Anya Frost","Hugo Bell","Liora Celest","Mirelle Noct"],
+    ["Rafael Cruz","Sora Minato","Aster Rowan","Hana Ishikawa","Nikolai Varga","Tessa Flint","Orion Lux","Rin Shigure"],
+    ["Lucia Calder","Morgan Reef","Sylvie Moss","Kenji Okada","Vera Isen","Gareth Knox","Estelle Raye","Viktor Crow"],
+    ["Mateo Rojas","Nami Hoshino","Iris Fern","Riku Akiyama","Sasha Moroz","Dante Forge","Ariadne Solis","Maeve Dusk"],
+    ["Elena Marlowe","Dylan Mercer","Juniper Gale","Aoi Fujita","Liv Andersen","Cedric Hale","Seraphina Wynn","Nox Arashi"],
+    ["Gabriel Stern","Thalia Brooks","Emery Birch","Haruto Shimizu","Katarina Vale","Bastian Cole","Evelyn Vesper","Silas Kane"],
+    ["Isabel Emberly","Jasper Shore","Callum Briar","Keiko Tanaka","Arvid Holm","Valeria Cross","Felix Novae","Nadia Blackwell"],
+    ["Celia Montrose","Sienna Lake","Leif Alder","Mio Hayashi","Astrid Nyberg","Edmund Grey","Lyra Cassel","Raven Locke"],
+    ["Luca Ferretti","Nico Wells","Piper Sloane","Ren Ishida","Nina Volkov","Ronan Steel","Alina Skye","Asher Graves"],
+    ["Emilia Rose","Talia Morgan","Robin Sage","Chiyo Watanabe","Maja Winter","Owen March","Nell Aurelia","Kieran Shade"],
+    ["Cyrus Drake","Seth Mariner","Briar Hayes","Taro Nakamura","Katya Belya","Magnus Dorn","Ariel Zenith","Lilith Crane"],
+    ["Sabrina Pyre","Isla Rivers","Fiona Hawthorn","Natsuki Mori","Eira Frostholm","Tristan Dacre","Ione Mercer","Damien Kade"],
+    ["Julian Reyes","Milo Seabrook","Rosalie Green","Ayame Kisaragi","Finn Larsen","Avery Stone","Nova Sinclair","Zara Nox"]
+  ];
+  const starters=["vanguard-iron","duelist-ember","medic-tide","scout-volt"],hair=["#26313f","#7e473b","#d7c4aa","#8b789c","#455b71","#a75f56","#b7b9c4","#475b52","#cfa56d","#6a4c78","#362f3d","#ce8d83"],skin=["#f4d9c7","#e8bb9e","#f1c9ae","#c88f72","#a97961","#f0d9d4","#d9a788","#b98a76"];
+  const heroes=kits.flatMap((k,i)=>types.map((t,j)=>{
+    const id=k[0]+"-"+t[0].toLowerCase(),starter=starters.includes(id),rarity=starter?3:(i*3+j*5)%10<5?3:(i*3+j*5)%10<8?4:5, female=starter?[false,true,true,true][starters.indexOf(id)]:(i*7+j*3)%5<3;
+    return {id,name:names[i][j],title:k[2]+" of "+t[0],rarity,role:k[1],type:t[0],element:t[0],color:t[1],hp:k[3]+(starter?35:0)+((j%3)-1)*6,atk:k[4]+(starter?4:0)+((j%4)-1)*2,def:k[5]+(starter?2:0)+(j%3),speed:k[6]+((j*7+i)%11)-5,trait:k[7],vision:k[7]==="scout"?2:0,passive:k[8],desc:k[8],skills:[{name:k[9],effect:k[10],power:k[11],cost:k[12],desc:k[13]},{name:t[4],effect:t[5],power:t[6],cost:t[7],desc:t[8]}],portrait:{female,skin:skin[(i*3+j)%skin.length],hair:(i+j)%3===0?t[2]:hair[(i*5+j*7)%hair.length],eye:t[3],style:(i*3+j)%8,outfit:i%6,accessory:(i+j*2)%7,mark:(i*8+j),accent:t[1]}};
+  }));
+  return {heroes,starters,pentad:types.slice(0,5).map(t=>t[0]),triad:types.slice(5).map(t=>t[0]),typeColors:Object.fromEntries(types.map(t=>[t[0],t[1]]))};
+})();
+  const {heroes,starters,pentad,triad,typeColors}=roster;
   const biomes=[
-    {id:"wood",name:"Copperwood",color:"#638e69",dark:"#243d35",accent:"#b6c88b",material:"wood",type:"Bloom",enemies:["Briar Hound","Mossbound","Spore Drake"],boss:"The Root Crown",towns:["Alderwatch","Mossbridge","Thornhaven"],dungeons:["Rootvault","Hollow Abbey","Verdant Ossuary"]},
-    {id:"stone",name:"Iron Highlands",color:"#969185",dark:"#3e403f",accent:"#cfc0a0",material:"ore",type:"Iron",enemies:["Rust Golem","Cliff Stalker","Iron Ram"],boss:"The Walking Citadel",towns:["Stonewick","Ironrest","Highgate"],dungeons:["Bellforge","Broken Keep","Underhalls"]},
-    {id:"ash",name:"Cinder Barrens",color:"#b37b58",dark:"#4e3029",accent:"#f0a474",material:"ember",type:"Ember",enemies:["Ash Jackal","Coal Wraith","Furnace Beetle"],boss:"The Cinder Tyrant",towns:["Cinderpost","Ashfall","Emberhold"],dungeons:["Furnace Maw","Red Catacomb","Ashen Spire"]},
-    {id:"mist",name:"Astral Marsh",color:"#7e84ab",dark:"#30354c",accent:"#bab5ea",material:"crystal",type:"Aether",enemies:["Mist Wisp","Mirror Hound","Void Mote"],boss:"The Starless Herald",towns:["Moonfen","Glasswater","Starcross"],dungeons:["Mirror Crypt","Fallen Observatory","Dreamwell"]}
+    {id:"wood",name:"Copperwood",color:"#638e69",dark:"#243d35",accent:"#b6c88b",material:"wood",type:"Verdant",enemyTypes:["Verdant","Tide","Ember"],enemies:["Briar Hound","Mossbound","Spore Drake"],boss:"The Root Crown",towns:["Alderwatch","Mossbridge","Thornhaven"],dungeons:["Rootvault","Hollow Abbey","Verdant Ossuary"]},
+    {id:"stone",name:"Iron Highlands",color:"#969185",dark:"#3e403f",accent:"#cfc0a0",material:"ore",type:"Iron",enemyTypes:["Iron","Volt","Frost"],enemies:["Rust Golem","Cliff Stalker","Iron Ram"],boss:"The Walking Citadel",towns:["Stonewick","Ironrest","Highgate"],dungeons:["Bellforge","Broken Keep","Underhalls"]},
+    {id:"ash",name:"Cinder Barrens",color:"#b37b58",dark:"#4e3029",accent:"#f0a474",material:"ember",type:"Ember",enemyTypes:["Ember","Umbral","Iron"],enemies:["Ash Jackal","Coal Wraith","Furnace Beetle"],boss:"The Cinder Tyrant",towns:["Cinderpost","Ashfall","Emberhold"],dungeons:["Furnace Maw","Red Catacomb","Ashen Spire"]},
+    {id:"mist",name:"Astral Marsh",color:"#7e84ab",dark:"#30354c",accent:"#bab5ea",material:"crystal",type:"Aether",enemyTypes:["Aether","Tide","Umbral"],enemies:["Mist Wisp","Mirror Hound","Void Mote"],boss:"The Starless Herald",towns:["Moonfen","Glasswater","Starcross"],dungeons:["Mirror Crypt","Fallen Observatory","Dreamwell"]}
   ];
   const recipes=[
     {id:"tonic",name:"Field Tonic",tier:1,kind:"item",item:"tonic",cost:{gold:18,wood:3},desc:"Restore 35% HP to a living hero."},
@@ -33,5 +71,5 @@
     {id:"aegis",name:"Root Crown Aegis",tier:3,kind:"gear",slot:"armor",stats:{def:12,hp:65},cost:{gold:140,wood:10,ore:7},desc:"Superior protection for dungeon delving."},
     {id:"star",name:"Starforged Edge",tier:4,kind:"gear",slot:"weapon",stats:{atk:22,pierce:.25},cost:{gold:200,crystal:12,ember:8},desc:"Exceptional armor penetration."}
   ];
-  L.content={heroes,H:Object.fromEntries(heroes.map(x=>[x.id,x])),biomes,B:Object.fromEntries(biomes.map(x=>[x.id,x])),recipes,R:Object.fromEntries(recipes.map(x=>[x.id,x])),starterRecipes:["tonic","salve","blade","mail","charm"],materials:["wood","ore","ember","crystal"],resources:{gold:"Gold",fate:"Fate",dust:"Echo dust",wood:"Timber",ore:"Ore",ember:"Ember",crystal:"Crystal"},items:{tonic:"Field Tonic",salve:"Camp Salve",elixir:"Dawn Elixir"},slots:["weapon","armor","charm"],types:{Iron:"Aether",Aether:"Ember",Ember:"Bloom",Bloom:"Iron"},difficulties:[{name:"Delve",factor:1.18,floors:3},{name:"Veteran",factor:1.42,floors:4},{name:"Nightmare",factor:1.72,floors:5}],boardMs:20*60*1000,idleMs:5*60*1000,idleRate:.04,saveVersion:2};
+  L.content={heroes,H:Object.fromEntries(heroes.map(x=>[x.id,x])),biomes,B:Object.fromEntries(biomes.map(x=>[x.id,x])),recipes,R:Object.fromEntries(recipes.map(x=>[x.id,x])),starterRecipes:["tonic","salve","blade","mail","charm"],materials:["wood","ore","ember","crystal"],resources:{gold:"Gold",fate:"Fate",dust:"Echo dust",wood:"Timber",ore:"Ore",ember:"Ember",crystal:"Crystal"},items:{tonic:"Field Tonic",salve:"Camp Salve",elixir:"Dawn Elixir"},slots:["weapon","armor","charm"],starters,pentad,triad,typeColors,difficulties:[{name:"Delve",factor:1.18},{name:"Veteran",factor:1.45},{name:"Nightmare",factor:1.85}],trailHeal:.004,boardMs:20*60*1000,idleMs:5*60*1000,idleRate:.04,saveVersion:3};
 })(globalThis.Lucky ||= {});

@@ -17,7 +17,8 @@
       let pos=i===0?{...dunPos}:shift("dungeon2");
       while([town,...dungeons].some(p=>p.q===pos.q&&p.r===pos.r))pos.q=pos.q>=center.q+5?center.q-5:pos.q+1;
       const difficulty=ring===0&&i===0?0:hash(seed,id,i,"difficulty")%3;
-      dungeons.push({kind:"dungeon",id:"dungeon:"+id+":"+i,...pos,region:id,name:ring===0&&i===0?"Rootvault":pick(biome.dungeons,seed,id,i,"name")+" · "+(i+1),level:ring===0&&i===0?2:min+hash(seed,id,i,"level")%4,difficulty,floors:C.difficulties[difficulty].floors,tier});
+      const floors=ring===0&&i===0?2:2+hash(seed,id,i,"length")%5;
+      dungeons.push({kind:"dungeon",id:"dungeon:"+id+":"+i,...pos,region:id,name:ring===0&&i===0?"Rootvault":pick(biome.dungeons,seed,id,i,"name")+" · "+(i+1),level:ring===0&&i===0?2:min+hash(seed,id,i,"level")%4,difficulty,floors,tier});
     }
     return {id,center,ring,tier,min,max,biome,town,dungeons,name:biome.name+" "+(ring===0?"Reach":roman(ring)+" · "+id)};
   }
@@ -28,13 +29,13 @@
     return {q,r,key:key(q,r),region:reg.id,biome:reg.biome.id,terrain,poi};
   }
   function range(pos,n){const a=[];for(let dq=-n;dq<=n;dq++)for(let dr=Math.max(-n,-dq-n);dr<=Math.min(n,-dq+n);dr++)a.push({q:pos.q+dq,r:pos.r+dr});return a;}
-  function vision(s){return 5+Math.max(0,...s.party.filter(id=>s.heroes[id].hp>0).map(id=>C.H[id].vision||0));}
+  function vision(s){return 5+Math.max(0,...s.party.filter(id=>s.heroes[id]?.hp>0).map(id=>C.H[id].vision||0));}
   function reveal(s){for(const p of range(s.pos,vision(s)))s.known[key(p.q,p.r)]=true;}
   function boss(s,id){
     if(s.bossKills[id])return null;
     const reg=region(s.seed,id),t=Math.floor(s.moves/3),route=[[-4,-2],[-3,-2],[-2,-2],[-1,-2],[0,-2],[1,-2],[2,-2],[3,-2],[4,-2],[4,-1],[4,0],[4,1],[4,2],[3,2],[2,2],[1,2],[0,2],[-1,2],[-2,2],[-3,2],[-4,2],[-4,1],[-4,0],[-4,-1]];
     const shift=hash(s.seed,id,"boss")%route.length;
-    for(let i=0;i<route.length;i++){const [dq,dr]=route[(t+shift+i)%route.length],q=reg.center.q+dq,r=reg.center.r+dr;if(!at(s.seed,q,r).poi)return {kind:"boss",id:"boss:"+id,region:id,q,r,name:reg.biome.boss,level:reg.max+1};}
+    for(let i=0;i<route.length;i++){const [dq,dr]=route[(t+shift+i)%route.length],q=reg.center.q+dq,r=reg.center.r+dr;if(!at(s.seed,q,r).poi&&(!reg.ring?dist(reg.center,{q,r})>=4:true))return {kind:"boss",id:"boss:"+id,region:id,q,r,name:reg.biome.boss,level:reg.max+1};}
     return null;
   }
   function activity(s,q,r){
@@ -42,8 +43,10 @@
     const b=boss(s,tile.region);if(b&&b.q===q&&b.r===r)return b;
     const epoch=Math.floor(s.moves/12),rollValue=roll(s.seed,q,r,epoch,"activity"),id=tile.key+"@"+epoch;
     if(s.spent[id])return null;
-    if(rollValue<.22)return {kind:"enemy",id,region:tile.region,level:region(s.seed,tile.region).min+hash(s.seed,q,r,epoch,"lv")%4};
-    if(rollValue<.34){const material=tile.terrain==="rock"?"ore":tile.terrain==="water"?"crystal":region(s.seed,tile.region).biome.material;return {kind:"gather",id,region:tile.region,material};}
+    const reg=region(s.seed,tile.region),training=reg.ring===0&&dist({q:0,r:0},tile)<=2;
+    if(training&&[[1,0],[2,0],[0,1],[-1,1]].some(([x,y])=>q===x&&r===y))return {kind:"enemy",id,region:tile.region,level:1,training:true};
+    if(rollValue<(reg.ring===0?.29:.22))return {kind:"enemy",id,region:tile.region,level:training?1:reg.min+hash(s.seed,q,r,epoch,"lv")%4,training:reg.ring===0};
+    if(rollValue<(reg.ring===0?.44:.34)){const material=tile.terrain==="rock"?"ore":tile.terrain==="water"?"crystal":region(s.seed,tile.region).biome.material;return {kind:"gather",id,region:tile.region,material};}
     return null;
   }
   function view(s,q,r){
