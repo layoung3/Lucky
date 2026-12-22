@@ -83,5 +83,36 @@
   "scenery": {
     "alderwatch": "artwork/backgrounds/towns/alderwatch-skyline.webp",
     "copperwood": "artwork/backgrounds/biomes/copperwood-meadow.webp"
+  },
+  "enemies": {
+    "Briar Hound": "artwork/enemies/briar-hound.svg",
+    "Mossbound": "artwork/enemies/mossbound.svg",
+    "Spore Drake": "artwork/enemies/spore-drake.svg",
+    "The Root Crown": "artwork/enemies/root-crown.svg",
+    "Rust Golem": "artwork/enemies/rust-golem.svg",
+    "Cliff Stalker": "artwork/enemies/cliff-stalker.svg",
+    "Iron Ram": "artwork/enemies/iron-ram.svg",
+    "The Walking Citadel": "artwork/enemies/walking-citadel.svg",
+    "Ash Jackal": "artwork/enemies/ash-jackal.svg",
+    "Coal Wraith": "artwork/enemies/coal-wraith.svg",
+    "Furnace Beetle": "artwork/enemies/furnace-beetle.svg",
+    "The Cinder Tyrant": "artwork/enemies/cinder-tyrant.svg",
+    "Mist Wisp": "artwork/enemies/mist-wisp.svg",
+    "Mirror Hound": "artwork/enemies/mirror-hound.svg",
+    "Void Mote": "artwork/enemies/void-mote.svg",
+    "The Starless Herald": "artwork/enemies/starless-herald.svg"
+  },
+  "bossByBiome": {
+    "wood": "The Root Crown",
+    "stone": "The Walking Citadel",
+    "ash": "The Cinder Tyrant",
+    "mist": "The Starless Herald"
+  },
+  "battleScenery": {
+    "wood": "artwork/backgrounds/biomes/copperwood-meadow.webp",
+    "stone": "artwork/backgrounds/battle/stone.svg",
+    "ash": "artwork/backgrounds/battle/ash.svg",
+    "mist": "artwork/backgrounds/battle/mist.svg",
+    "dungeon": "artwork/backgrounds/battle/dungeon.svg"
   }
 };
