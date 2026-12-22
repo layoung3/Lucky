@@ -28,7 +28,7 @@
     if(s.moves%12===0){const epoch=Math.floor(s.moves/12);for(const k of Object.keys(s.spent))if(Number(k.split("@")[1])<epoch)delete s.spent[k];}
     if(t.poi?.kind==="town"){s.lastTown=t.poi.id;tell(s,"Arrived at "+t.poi.name+".");return true;}
     if(t.poi?.kind==="dungeon"){tell(s,"Discovered "+t.poi.name+". Enter when prepared.");return true;}
-    if(a?.kind==="gather"){s.spent[a.id]=true;const n=2+W.hash(s.seed,a.id,"amount")%3;add(s,{[reg.biome.material]:n,gold:reg.tier*2});track(s,t.region,"gather",n);tell(s,"Gathered "+n+" "+C.resources[reg.biome.material]+".");}
+    if(a?.kind==="gather"){s.spent[a.id]=true;const n=2+W.hash(s.seed,a.id,"amount")%3;const mat=a.material||reg.biome.material;add(s,{[mat]:n,gold:reg.tier*2});track(s,t.region,"gather",n);tell(s,"Gathered "+n+" "+C.resources[mat]+".");}
     else if(a?.kind==="enemy"||a?.kind==="boss"){startWorldBattle(s,a);}
     else tell(s,"Exploring "+reg.name+".");
     return true;

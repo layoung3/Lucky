@@ -43,7 +43,7 @@
     const epoch=Math.floor(s.moves/12),rollValue=roll(s.seed,q,r,epoch,"activity"),id=tile.key+"@"+epoch;
     if(s.spent[id])return null;
     if(rollValue<.22)return {kind:"enemy",id,region:tile.region,level:region(s.seed,tile.region).min+hash(s.seed,q,r,epoch,"lv")%4};
-    if(rollValue<.34)return {kind:"gather",id,region:tile.region};
+    if(rollValue<.34){const material=tile.terrain==="rock"?"ore":tile.terrain==="water"?"crystal":region(s.seed,tile.region).biome.material;return {kind:"gather",id,region:tile.region,material};}
     return null;
   }
   function view(s,q,r){
