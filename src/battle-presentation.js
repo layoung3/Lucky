@@ -44,7 +44,7 @@
       return `<div class="unit-action-meter ${side} ${value===100?"ready":""}"><span class="action-meter-label"><span>ACTION</span><b>${value===100?"READY":value+"%"}</b></span><span class="action-meter-track" role="progressbar" aria-label="Action meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"><i style="width:${value}%"></i></span></div>`;
     }
     function scene(s,b,{frame=null,pending=null,busy=false,result=false,target=null,rate=1}={}){
-      const reg=W.region(s.seed,b.region),turn=b.actor||b.order[b.cursor],night=b.kind!=="dungeon"&&b.info.clock?.night;
+      const reg=W.region(s.seed,b.region,s),turn=b.actor||b.order[b.cursor],night=b.kind!=="dungeon"&&b.info.clock?.night;
       const heroCards=b.units.map(v=>{
         const h=H[v.id],u=b.heroes[v.id],st=u.stats,eligible=!busy&&!result&&pending?.type==="ally"&&(u.hp>0||pending.revive),acting=turn?.side==="hero"&&turn.id===v.id;
         return `<button type="button" class="fighter battle-unit ally-card ${acting?"acting":""} ${u.hp<=0?"fallen":""} ${eligible?"valid-target":""} ${stateClasses(frame,v.id,"hero")}" data-act="ally-target" data-id="${esc(v.id)}" ${eligible?"":"disabled"} aria-label="${eligible?"Select ":""}${esc(h.name)} · ${fmt(u.hp)} HP" style="--hero:${h.color}"><div class="fighter-art">${A.portrait(h)}${v.shield?`<span class="shield">◈ ${fmt(v.shield)}</span>`:""}${v.guard?'<span class="shield guard-badge">GUARD</span>':""}${effectMarkup(frame,v.id,"hero")}${eligible?'<span class="target-ring">SELECT ALLY</span>':""}</div><b>${esc(h.name)}</b><small>Lv ${u.level} · ${h.type} · SPD ${L.combat.effectiveSpeed(st.speed,v,"hero")}</small>${progress(u.hp,st.hp)}<small>${fmt(u.hp)} / ${fmt(st.hp)} HP</small>${result?"":meterMarkup(b,v,"hero",u.hp)}<div class="sp">${Array.from({length:C.maxSP},(_,j)=>`<i class="${j<v.sp?"filled":""}"></i>`).join("")}<small>${v.sp}/${C.maxSP} SP</small></div><div class="row wrap battle-statuses">${marks(v)}</div></button>`;
@@ -72,7 +72,7 @@
       return `<span class="command-symbol">${glyph}</span><span class="command-copy"><b>${esc(title)}</b><small>${esc(desc)}</small></span><kbd>${key}</kbd>`;
     }
     function battlePage(s,b,options={}){
-      const {busy=false,frame=null,pending=null,target=null,rate=1}=options,reg=W.region(s.seed,b.region),d=b.run?W.dungeon(s.seed,b.run.id):null,turn=b.actor||b.order[b.cursor],h=turn?.side==="hero"?H[turn.id]:null,u=h?b.units.find(v=>v.id===h.id):null,night=b.kind!=="dungeon"&&b.info.clock?.night;
+      const {busy=false,frame=null,pending=null,target=null,rate=1}=options,reg=W.region(s.seed,b.region,s),d=b.run?W.dungeon(s.seed,b.run.id,s):null,turn=b.actor||b.order[b.cursor],h=turn?.side==="hero"?H[turn.id]:null,u=h?b.units.find(v=>v.id===h.id):null,night=b.kind!=="dungeon"&&b.info.clock?.night;
       const actionText=busy?frame?.label||"Resolving encounter":pending?`Choose ${pending.type==="enemy"?"an enemy":"an ally"} for ${pending.label}`:h?`${h.name}'s turn`:turn?"Enemy turn":"Encounter resolving";
       const initiative=initiativeMarkup(b,reg.biome);
       const speedButton=button(rate===1?"Speed 1×":"Speed 2×","battle-speed",{},false,"small");

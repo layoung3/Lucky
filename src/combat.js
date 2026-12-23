@@ -54,7 +54,7 @@
     view.party=[...s.party];
     view.heroes=Object.fromEntries(s.party.map(id=>[id,{hp:s.heroes[id].hp,level:s.heroes[id].level,xp:s.heroes[id].xp,stats:stats(s,id)}]));
     view.run=s.run?{...s.run}:null;
-    view.region=b.kind==="dungeon"?L.world.dungeon(s.seed,b.info.id)?.region:b.info.region;
+    view.region=b.kind==="dungeon"?L.world.dungeon(s.seed,b.info.id,s)?.region:b.info.region;
     return view;
   }
   function emit(s,type,detail={}){

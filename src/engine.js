@@ -3,7 +3,7 @@
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),nat=n=>Number.isFinite(n)?Math.max(0,Math.floor(n)):0;
   const rec=(id)=>({id,level:1,xp:0,rank:0,echoes:0,focuses:[],loadout:[0,1],hp:H[id].hp,gear:{weapon:null,armor:null,charm:null}});
   function fresh(seed=(Math.random()*4294967296)>>>0,now=Date.now()){
-    const s={version:C.saveVersion,seed:seed>>>0,pos:{q:0,r:0},lastTown:"town:0,0",moves:0,worldRevision:C.worldRevision,known:{},spent:{},trainingDone:{},legacyDungeons:{},boards:{},bossPatrols:{},bossKills:{},conquered:{},resources:{gold:90,fate:0,dust:0,xpBank:0,wood:5,ore:5,ember:0,crystal:0},items:{...Object.fromEntries(Object.keys(C.items).map(k=>[k,0])),tonic:3,salve:1},heroes:{},party:[],starter:null,tutorial:{wins:0,joined:0},trailCarry:{},gear:[],nextGear:1,recipes:[...C.starterRecipes],pity:0,draws:0,quests:{},claimed:{},battle:null,battleResult:null,run:null,notice:"Welcome to Alderwatch. Choose your first companion.",log:[],idle:{active:false,queue:[],index:0,elapsed:0,clock:now,clears:0,ledger:{},earned:{},party:[]}};
+    const s={version:C.saveVersion,seed:seed>>>0,pos:{q:0,r:0},lastTown:"town:0,0",moves:0,worldRevision:C.worldRevision,worldLayout:{version:1,legacyRadius:0},known:{},spent:{},trainingDone:{},legacyDungeons:{},boards:{},bossPatrols:{},bossKills:{},conquered:{},resources:{gold:90,fate:0,dust:0,xpBank:0,wood:5,ore:5,ember:0,crystal:0},items:{...Object.fromEntries(Object.keys(C.items).map(k=>[k,0])),tonic:3,salve:1},heroes:{},party:[],starter:null,tutorial:{wins:0,joined:0},trailCarry:{},gear:[],nextGear:1,recipes:[...C.starterRecipes],pity:0,draws:0,quests:{},claimed:{},battle:null,battleResult:null,run:null,notice:"Welcome to Alderwatch. Choose your first companion.",log:[],idle:{active:false,queue:[],index:0,elapsed:0,clock:now,clears:0,ledger:{},earned:{},party:[]}};
     s.party.forEach(id=>s.heroes[id].hp=B.stats(s,id).hp);revealWorld(s);return s;
   }
   function revealWorld(s){for(const t of W.reveal(s))ensureBoard(s,t);}
@@ -38,7 +38,7 @@
     stopIdle(s);s.battleResult=null;W.advanceBosses(s,s.pos,{q,r});s.pos={q,r};s.moves++;refreshBoards(s);
     for(const id of s.party){const u=s.heroes[id];if(u.hp<=0)continue;const max=B.stats(s,id).hp;if(u.hp>=max){s.trailCarry[id]=0;continue;}const amount=(s.trailCarry[id]||0)+max*(C.trailHeal+(H[id].trait==="trailHeal"?C.trailHeal:0));const n=Math.floor(amount);s.trailCarry[id]=amount-n;u.hp=Math.min(max,u.hp+n);if(u.hp===max)s.trailCarry[id]=0;}
     revealWorld(s);
-    const t=W.at(s.seed,q,r,s),reg=W.region(s.seed,t.region),a=W.activity(s,q,r);
+    const t=W.at(s.seed,q,r,s),reg=W.region(s.seed,t.region,s),a=W.activity(s,q,r);
     // A spent tile stays depleted until its own refresh, not a global clock tick.
     if(s.moves%12===0){for(const k of Object.keys(s.spent)){const [tile,stamp]=k.split("@"),[x,y]=W.parse(tile);if(stamp!=="tutorial"&&Number(stamp)!==W.activityEpoch(s.seed,x,y,s.moves))delete s.spent[k];}}
     if(t.poi?.kind==="town"){s.lastTown=t.poi.id;ensureBoard(s,t.poi);tell(s,"Arrived at "+t.poi.name+".");return true;}
@@ -49,14 +49,14 @@
     return true;
   }
   function startWorldBattle(s,a){
-    const reg=W.region(s.seed,a.region),boss=a.kind==="boss",level=a.level,clock=W.clock(s);
+    const reg=W.region(s.seed,a.region,s),boss=a.kind==="boss",level=a.level,clock=W.clock(s);
     s.battleResult=null;
     const count=boss?1:a.count||1,factor=(boss?1.32:a.training?.72:reg.ring===0?.95:1.02)*clock.factor;
     s.battle=B.make(s,boss?"boss":"world",{...a,clock},Array.from({length:count},(_,i)=>B.enemy(s.seed,reg.biome,level,a.id+":"+i,factor,boss)));
     B.settle(s);
   }
   function floorEnemies(s,d,floor){
-    const reg=W.region(s.seed,d.region),diff=C.difficulties[d.difficulty],factor=diff.factor*(1+(floor-1)*.055),final=floor===d.floors;
+    const reg=W.region(s.seed,d.region,s),diff=C.difficulties[d.difficulty],factor=diff.factor*(1+(floor-1)*.055),final=floor===d.floors;
     const tutorial=d.region==="0,0"&&d.id.endsWith(":0"),count=tutorial?(final?2:1):final||d.difficulty===2?3:2;
     return Array.from({length:count},(_,i)=>{const e=B.enemy(s.seed,reg.biome,d.level,d.id+":"+floor+":"+i,factor*(i===0&&final?1.08:.88)*(tutorial?(final&&i===0?.66:.76):1),final&&i===0);if(final&&i===0)e.name=d.name+" Guardian";return e;});
   }
@@ -66,7 +66,7 @@
   }
   function nextFloor(s){
     if(s.battle||!s.run||s.run.phase!=="camp")return false;
-    const d=W.dungeon(s.seed,s.run.id);if(s.run.floor>=d.floors)return false;s.battleResult=null;s.run.floor++;s.run.phase="combat";
+    const d=W.dungeon(s.seed,s.run.id,s);if(s.run.floor>=d.floors)return false;s.battleResult=null;s.run.floor++;s.run.phase="combat";
     s.battle=B.make(s,"dungeon",{id:d.id,floor:s.run.floor},floorEnemies(s,d,s.run.floor));B.settle(s);return true;
   }
   function retreat(s){
@@ -74,25 +74,25 @@
     if(s.battle){s.battle=null;tell(s,"Retreated. The encounter remains until the world changes.");return true;}return false;
   }
   function rescue(s){
-    const t=W.town(s.seed,s.lastTown)||W.town(s.seed,"town:0,0");s.pos={q:t.q,r:t.r};s.run=null;s.battle=null;
+    const t=W.town(s.seed,s.lastTown,s)||W.town(s.seed,"town:0,0",s);s.pos={q:t.q,r:t.r};s.run=null;s.battle=null;
     for(const id of s.party){const u=s.heroes[id];u.hp=Math.max(u.hp,Math.ceil(B.stats(s,id).hp*.2));}revealWorld(s);tell(s,"Party defeated. Rescued at "+t.name+" with 20% minimum health. Dungeon progress lost.");
   }
   function worldReward(s,a,boss=false){
-    const reg=W.region(s.seed,a.region),lv=a.level;
+    const reg=W.region(s.seed,a.region,s),lv=a.level;
     const pack=boss?1:a.count||1;return {gold:Math.round(((boss?55:12)+lv*(boss?18:5))*(1+(pack-1)*.5)),[reg.biome.material]:boss?10+lv:2+Math.floor(lv/3)+(pack-1),xp:Math.round(((boss?70:15)+lv*(boss?20:7))*(1+(pack-1)*.55))};
   }
   function dungeonReward(s,d){
-    const reg=W.region(s.seed,d.region),f=C.difficulties[d.difficulty].factor,n=d.floors,lv=d.level;
+    const reg=W.region(s.seed,d.region,s),f=C.difficulties[d.difficulty].factor,n=d.floors,lv=d.level;
     return {gold:Math.round((35+lv*12)*n*f),fate:!s.conquered[d.id]?2+d.difficulty:d.difficulty>0&&Math.max(...s.party.map(id=>s.heroes[id].level))<=d.level+2?1:0,[reg.biome.material]:Math.round((3+lv*.5)*n*f),xp:Math.round((22+lv*10)*n*f)};
   }
   function award(s,reward,ids=s.party,sourceLevel){const {xp:amount=0,...items}=reward;add(s,items);return xp(s,ids,amount,sourceLevel);}
   function unlock(s,kind,regionId,difficulty=0){
-    const reg=W.region(s.seed,regionId),available=C.recipes.filter(r=>!s.recipes.includes(r.id)&&r.tier<=Math.min(4,reg.tier+1+(kind==="boss"||difficulty===2?1:0)));
+    const reg=W.region(s.seed,regionId,s),available=C.recipes.filter(r=>!s.recipes.includes(r.id)&&r.tier<=Math.min(4,reg.tier+1+(kind==="boss"||difficulty===2?1:0)));
     if(available.length){const r=available[W.hash(s.seed,regionId,kind,difficulty,s.recipes.length)%available.length];s.recipes.push(r.id);tell(s,"Recipe learned: "+r.name+".");return r.id;}return null;
   }
   function dropGear(s,level,regionId,source,force=false){
     if(!force&&W.roll(s.seed,source,s.moves,"drop")>.26)return null;
-    const pool=C.recipes.filter(r=>r.kind==="gear"&&r.tier<=Math.min(4,W.region(s.seed,regionId).tier+1));
+    const pool=C.recipes.filter(r=>r.kind==="gear"&&r.tier<=Math.min(4,W.region(s.seed,regionId,s).tier+1));
     const r=W.pick(pool,s.seed,source,"gear"),quality=force?1.25:1+(.25*(W.hash(s.seed,source,"quality")%3)),tier=Math.max(r.tier,Math.ceil(level/4));
     return makeGear(s,r,tier,quality);
   }
@@ -104,7 +104,7 @@
   function finishBattle(s,won){
     const b=s.battle;if(!b)return;
     const finalView=B.snapshot(s,b),before={resources:{...s.resources},heroes:Object.fromEntries(s.party.map(id=>[id,{level:s.heroes[id].level,xp:s.heroes[id].xp}])),gear:new Set(s.gear.map(x=>x.id)),recipes:new Set(s.recipes)};
-    const dungeon=b.kind==="dungeon"?W.dungeon(s.seed,s.run.id):null,floor=s.run?.floor||0;
+    const dungeon=b.kind==="dungeon"?W.dungeon(s.seed,s.run.id,s):null,floor=s.run?.floor||0;
     const summary={outcome:won?"victory":"defeat",kind:b.kind,encounter:dungeon?dungeon.name:b.foes.map(e=>e.name).join(" · "),floor,floors:dungeon?.floors||0,defeated:b.foes.filter(e=>e.hp<=0).map(e=>e.name),clock:b.info.clock||null,view:finalView,resources:{},xp:[],gear:[],recipes:[],firstConquest:false,banked:false,message:""};
     B.emit(s,"end",{label:won?"Encounter cleared":"Party defeated",won});
     s.battle=null;
@@ -193,7 +193,7 @@
     stopIdle(s);const old=B.stats(s,id).hp;u.focuses=B.normalizeFocuses(s,id);u.focuses[index]=value;adjustFocusHP(s,id,old);return true;
   }
   function makeQuest(s,town,kind,dawn,starter=false){
-    const reg=W.region(s.seed,town.region),tier=reg.tier,target=kind==="hunt"?(starter?2:3+W.hash(s.seed,town.id,dawn,"hunt")%3):kind==="gather"?(starter?4:5+tier*2):1;
+    const reg=W.region(s.seed,town.region,s),tier=reg.tier,target=kind==="hunt"?(starter?2:3+W.hash(s.seed,town.id,dawn,"hunt")%3):kind==="gather"?(starter?4:5+tier*2):1;
     const reward={gold:Math.round((20+target*8)*tier),fate:kind==="delve"?2:1,xpBank:Math.round((24+target*8)*tier)};
     return {id:town.id+":dawn:"+dawn+":"+kind,town:town.id,region:town.region,kind,target,progress:0,epoch:dawn,name:kind==="hunt"?(starter?"Training patrol":"Cull the "+reg.biome.name):kind==="gather"?(starter?"First provisions":"Provision the guild"):"Conquer a local dungeon",reward};
   }
@@ -213,7 +213,7 @@
   function refreshBoards(s){
     const current=W.dawn(s);
     for(const [id,b] of Object.entries(s.boards)){
-      const town=W.town(s.seed,id);if(!town)continue;
+      const town=W.town(s.seed,id,s);if(!town)continue;
       for(let day=b.lastDawn+1;day<=current;day++){
         const active=activeQuests(s,id);b.lastDawn=day;
         if(b.offers.length+active.length>=3){b.lastDawn=current;b.lastOutcome="full";break;}
@@ -242,7 +242,7 @@
   function abandon(s,id){if(!s.quests[id])return false;delete s.quests[id];return true;}
   function startIdle(s,ids,now=Date.now()){
     if(s.battle||s.run||!Array.isArray(ids))return false;
-    const queue=[...new Set(ids)].filter(id=>s.conquered[id]&&W.dungeon(s.seed,id));if(!queue.length)return false;
+    const queue=[...new Set(ids)].filter(id=>s.conquered[id]&&W.dungeon(s.seed,id,s));if(!queue.length)return false;
     stopIdle(s,now);const same=JSON.stringify(queue)===JSON.stringify(s.idle.queue)&&JSON.stringify(s.party)===JSON.stringify(s.idle.party);
     Object.assign(s.idle,{active:true,queue,index:same?s.idle.index:0,elapsed:same?s.idle.elapsed:0,clock:now,party:[...s.party]});return true;
   }
@@ -256,15 +256,15 @@
     const i=s.idle,elapsed=Math.max(0,now-i.clock);i.clock=now;if(!i.active||!i.queue.length)return 0;
     const total=i.elapsed+elapsed,cycles=Math.floor(total/C.idleMs);i.elapsed=total%C.idleMs;if(!cycles)return 0;
     const n=i.queue.length,base=Math.floor(cycles/n),extra=cycles%n;
-    for(let j=0;j<n;j++){const count=base+(j<extra?1:0);if(count){const d=W.dungeon(s.seed,i.queue[(i.index+j)%n]);if(d&&s.conquered[d.id])idleAward(s,d,count);}}
+    for(let j=0;j<n;j++){const count=base+(j<extra?1:0);if(count){const d=W.dungeon(s.seed,i.queue[(i.index+j)%n],s);if(d&&s.conquered[d.id])idleAward(s,d,count);}}
     i.index=(i.index+cycles)%n;return cycles;
   }
   function serialize(s){return JSON.stringify(s);}
   function deserialize(raw,now=Date.now()){
     const s=typeof raw==="string"?JSON.parse(raw):raw;if(!s||s.version!==C.saveVersion||!Number.isInteger(s.seed)||!Number.isInteger(s.pos?.q)||!Number.isInteger(s.pos?.r)||!Array.isArray(s.party)||s.party.length>3||new Set(s.party).size!==s.party.length||(!s.starter&&s.party.length!==0)||(s.starter&&(!C.starters.includes(s.starter)||s.party.length<1||!s.heroes?.[s.starter]))||!s.party.every(id=>H[id]&&s.heroes?.[id])||!s.resources||!s.items||!Array.isArray(s.gear)||!Array.isArray(s.recipes)||!s.idle||!s.known||!s.spent||!s.conquered||!s.bossKills||!s.quests||!s.claimed)throw Error("Invalid or incompatible save.");
-    s.tutorial=s.tutorial||{wins:0,joined:0};s.trailCarry=s.trailCarry||{};s.battleResult=s.battleResult||null;
+    W.migrateLayout(s);s.tutorial=s.tutorial||{wins:0,joined:0};s.trailCarry=s.trailCarry||{};s.battleResult=s.battleResult||null;
     if(s.worldRevision!==C.worldRevision){
-      s.legacyDungeons={};for(const k of Object.keys(s.known)){const [q,r]=W.parse(k),reg=W.region(s.seed,W.regionId(q,r));for(const d of reg.dungeons)if(d.q===q&&d.r===r)s.legacyDungeons[d.id]=true;}
+      s.legacyDungeons={};for(const k of Object.keys(s.known)){const [q,r]=W.parse(k),reg=W.region(s.seed,W.regionId(q,r,s),s);for(const d of reg.dungeons)if(d.q===q&&d.r===r)s.legacyDungeons[d.id]=true;}
       for(const id of [...Object.keys(s.conquered),s.run?.id].filter(Boolean))s.legacyDungeons[id]=true;
       s.trainingDone={};for(const k of Object.keys(s.spent))if(k.includes("@")&&["1,0","2,0","0,1","-1,1"].includes(k.split("@")[0]))s.trainingDone[k.split("@")[0]]=true;
       s.spent={};s.boards={};for(const q of Object.values(s.quests)){const {xp,...reward}=q.reward;q.reward={...reward,fate:q.kind==="delve"?2:1,xpBank:xp||reward.xpBank||0};}s.worldRevision=C.worldRevision;
@@ -272,10 +272,10 @@
     s.boards=s.boards||{};s.bossPatrols=s.bossPatrols||{};s.trainingDone=s.trainingDone||{};s.legacyDungeons=s.legacyDungeons||{};s.recipes=[...new Set([...s.recipes,...C.starterRecipes])];
     for(const k of Object.keys(C.resources))s.resources[k]=nat(s.resources[k]);for(const k of Object.keys(C.items))s.items[k]=nat(s.items[k]);
     for(const [id,u] of Object.entries(s.heroes)){if(!H[id]||!u.gear||!Number.isFinite(u.hp)||!Number.isInteger(u.level)||u.level<1||u.level>251)throw Error("Invalid hero.");u.rank=clamp(nat(u.rank),0,C.maxAwakening);u.echoes=clamp(nat(u.echoes),0,C.maxAwakening-u.rank);u.focuses=B.normalizeFocuses(s,id);u.hp=clamp(u.hp,0,B.stats(s,id).hp);u.loadout=B.normalizeLoadout(s,id);}
-    if(s.run&&!W.dungeon(s.seed,s.run.id))throw Error("Invalid dungeon.");if(s.battle&&(!Array.isArray(s.battle.foes)||!Array.isArray(s.battle.units)))throw Error("Invalid battle.");if(s.battle)B.restoreBattle(s);
+    if(s.run&&!W.dungeon(s.seed,s.run.id,s))throw Error("Invalid dungeon.");if(s.battle&&(!Array.isArray(s.battle.foes)||!Array.isArray(s.battle.units)))throw Error("Invalid battle.");if(s.battle)B.restoreBattle(s);
     if(!Array.isArray(s.idle.queue)||!Array.isArray(s.idle.party))throw Error("Invalid idle queue.");
-    s.idle.queue=s.idle.queue.filter(id=>s.conquered[id]&&W.dungeon(s.seed,id));if(!s.idle.queue.length||s.battle||s.run)s.idle.active=false;
-    s.idle.index=nat(s.idle.index)%Math.max(1,s.idle.queue.length);s.idle.clock=Number.isFinite(s.idle.clock)?Math.min(now,s.idle.clock):now;s.idle.elapsed=clamp(nat(s.idle.elapsed),0,C.idleMs-1);advanceIdle(s,now);revealWorld(s);for(const id of new Set(Object.keys(s.known).filter(k=>s.known[k]).map(k=>{const [q,r]=W.parse(k);return W.regionId(q,r);}))) {const t=W.region(s.seed,id).town;if(s.known[W.key(t.q,t.r)])ensureBoard(s,t);}refreshBoards(s);return s;
+    s.idle.queue=s.idle.queue.filter(id=>s.conquered[id]&&W.dungeon(s.seed,id,s));if(!s.idle.queue.length||s.battle||s.run)s.idle.active=false;
+    s.idle.index=nat(s.idle.index)%Math.max(1,s.idle.queue.length);s.idle.clock=Number.isFinite(s.idle.clock)?Math.min(now,s.idle.clock):now;s.idle.elapsed=clamp(nat(s.idle.elapsed),0,C.idleMs-1);advanceIdle(s,now);revealWorld(s);for(const id of new Set(Object.keys(s.known).filter(k=>s.known[k]).map(k=>{const [q,r]=W.parse(k);return W.regionId(q,r,s);}))) {const t=W.region(s.seed,id,s).town;if(s.known[W.key(t.q,t.r)])ensureBoard(s,t);}refreshBoards(s);return s;
   }
   L.game={fresh,chooseStarter,tell,add,canPay,pay,xp,xpScale,spendXP,nextXP,townHere,dungeonHere,move,startWorldBattle,startDungeon,nextFloor,retreat,rescue,finishBattle,acknowledgeBattleResult,worldReward,dungeonReward,healCost,healTown,useItem,assign,craft,craftCost,equip,sell,salvage,summon,attune,awaken,setFocus,equipSkill,board,boardStatus,refreshBoards,ensureBoard,accept,claim,abandon,track,startIdle,stopIdle,advanceIdle,serialize,deserialize};
 })(globalThis.Lucky ||= {});

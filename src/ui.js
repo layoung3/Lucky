@@ -43,7 +43,7 @@
   function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),3500);}
   function hud(){
     $("wallet").innerHTML=["fate","gold","dust"].map(k=>`<div class="money"><i class="${k}">${icon[k]}</i><b>${fmt(s.resources[k])}</b><small>${C.resources[k]}</small></div>`).join("");
-    const reg=W.region(s.seed,W.regionId(s.pos.q,s.pos.r));
+    const reg=W.region(s.seed,W.regionId(s.pos.q,s.pos.r,s),s);
     $("location").innerHTML=`<b>${esc(reg.name)}</b><small>Lv ${reg.min}–${reg.max} · (${s.pos.q}, ${s.pos.r})</small>`;
     const worldClock=$("world-clock");if(worldClock)worldClock.innerHTML=clockChip();
     $("save-status").textContent=saveOK?"Local save active":"Save unavailable — export a backup";
@@ -74,7 +74,7 @@
       const points=polygon(x,y);
       if(t.known){
         edges.push(D.regionEdges(s,t,x,y,radius));
-        const r=regions.get(t.region)||{reg:W.region(s.seed,t.region),count:0,x:0,y:0};
+        const r=regions.get(t.region)||{reg:W.region(s.seed,t.region,s),count:0,x:0,y:0};
         r.count++;r.x+=x;r.y+=y;regions.set(t.region,r);
       }
       if(t.known&&t.poi&&(zoom<=12||sel||here||zoom<=38&&t.poi.kind==="town"))labels.push(D.placeLabel(t,x,y,!!s.conquered[t.poi.id]));
@@ -85,7 +85,7 @@
   }
   function regionCrest(reg){const path=L.assetManifest?.ui?.regions?.[reg.biome.id];return path?`<img class="region-crest" src="${esc(path)}" alt="" draggable="false">`:"";}
   function localInfo(){
-    const p=W.at(s.seed,s.pos.q,s.pos.r,s),reg=W.region(s.seed,p.region),poi=p.poi;
+    const p=W.at(s.seed,s.pos.q,s.pos.r,s),reg=W.region(s.seed,p.region,s),poi=p.poi;
     let text=`<div class="eyebrow">CURRENT HEX</div><h2>${esc(poi?.name||reg.name)}</h2><p>${esc(reg.biome.name)} · Region Lv ${reg.min}–${reg.max} · ${esc(p.terrain)}</p>`;
     if(poi?.kind==="town")text+=`<div class="row wrap">${tag("Town · tier "+poi.tier,"gold")}${button("Enter town","tab",{value:"town"},false,"primary")}</div><p class="hint">Rest, craft, swap party members and accept local quests.</p>`;
     else if(poi?.kind==="dungeon"){const d=poi,diff=C.difficulties[d.difficulty];text+=`<div class="row wrap">${tag("Level "+d.level)}${tag(diff.name,"violet")}${tag(d.floors+" floors")}${s.conquered[d.id]?tag("Conquered","green"):""}</div><p class="hint">All floors must be defeated without leaving. No automatic healing. Rewards are banked at full clear.</p><p class="reward">${cost(G.dungeonReward(s,d))}</p>${button("Enter dungeon","enter",{},false,"primary")}`;}
@@ -95,7 +95,7 @@
   function inspect(){
     const t=W.view(s,selected.q,selected.r);
     if(!t.known)return `<h3>Unexplored hex (${selected.q}, ${selected.r})</h3><p>Travel nearby to reveal its terrain.</p>`;
-    const reg=W.region(s.seed,t.region),a=t.activity;
+    const reg=W.region(s.seed,t.region,s),a=t.activity;
     return `${t.known?`<div class="inspector-scenery biome-${esc(t.biome)}" aria-hidden="true">${A.battleLandscape(reg.biome,false)}</div>`:""}<div class="atlas-region-heading">${regionCrest(reg)}<div><h3>${esc(t.poi?.name||reg.name)}</h3><p>Region ${reg.id} · Lv ${reg.min}–${reg.max}</p></div></div><div class="row wrap">${tag(t.visible?"In sight":"Charted · activity unknown",t.visible?"green":"")}${tag(t.terrain==="grove"?"Forest":t.terrain==="rock"?"Rocky":t.terrain==="water"?"Water":"Plains")}${tag("("+t.q+", "+t.r+")")}</div>${reg.min>Math.max(1,...s.party.map(id=>s.heroes[id].level))+1?`<div class="region-threat">⚠ High-level region · substantially stronger enemies. Entry is unrestricted.</div>`:""}${t.poi?.kind==="dungeon"?`<p>Dungeon Lv ${t.poi.level} · ${C.difficulties[t.poi.difficulty].name} · ${t.poi.floors} floors${s.conquered[t.poi.id]?" · Conquered":""}</p>`:""}${t.poi?.kind==="town"?`<p>Town tier ${t.poi.tier}</p>`:""}${a?`<p class="reward">${esc(a.name||(a.kind==="enemy"?"Enemy patrol":"Gathering node · "+C.resources[a.material]))}${a.level?" · Lv "+a.level+(a.count?" · "+a.count+" enemies":"")+(W.clock({moves:s.moves+1}).night?" · night strength +12%":""):""}</p>`:t.visible?"<p>No current activity.</p>":"<p>Terrain and landmarks are remembered. Live enemies and events are hidden outside vision.</p>"}`;
   }
 
@@ -130,7 +130,7 @@
   function townPage(){
     const t=G.townHere(s);
     if(!t)return `${heading("Town services","Travel to a marked town hex to rest, craft, and change your formation.","SAFE HAVENS")}${section("No town nearby","These services require your party to physically return to a town.",button("Return to map","tab",{value:"map"},false,"primary"))}`;
-    const reg=W.region(s.seed,t.region),offers=G.board(s),active=Object.values(s.quests).filter(q=>q.town===t.id);
+    const reg=W.region(s.seed,t.region,s),offers=G.board(s),active=Object.values(s.quests).filter(q=>q.town===t.id);
     const services=[["inn","✚","Inn","Heal your party"],["guild","☷","Guild board",offers.length+" available · "+active.length+" accepted"],["forge","⚒","Forge","Craft equipment and supplies"],["trade","⚖","Trading post","Sell materials and salvage"]];
     const tabs=services.map(([id,icon,label,desc])=>`<button type="button" class="town-service ${townService===id?"active":""}" data-act="town-service" data-value="${id}" aria-pressed="${townService===id}"><span>${icon}</span><div><b>${label}</b><small>${esc(desc)}</small></div></button>`).join("");
     const inn=()=>section("The inn","Restore every member of your current party, including fallen heroes.",partyMini()+`<div class="row wrap">${button("Rest & heal · "+fmt(G.healCost(s))+" gold","heal",{},!G.canPay(s,{gold:G.healCost(s)})||G.healCost(s)===0,"primary")}${button("Manage party","tab",{value:"crew"})}</div>`);
@@ -172,15 +172,15 @@
   }
   function resultPage(){return battleRenderer.resultPage(s,s.battleResult);}
   function campPage(){
-    const d=W.dungeon(s.seed,s.run.id);return `${heading(esc(d.name),`Floor ${s.run.floor}/${d.floors} completed · ${C.difficulties[d.difficulty].name}`,"DUNGEON REST POINT")}<section class="panel dungeon-camp"><div class="floor-track">${Array.from({length:d.floors},(_,i)=>`<div class="${i<s.run.floor?"cleared":i===s.run.floor?"next":""}"><span>${i<s.run.floor?"✓":i===s.run.floor?"◆":"◇"}</span><small>Floor ${i+1}</small></div>`).join("")}</div><h2>Catch your breath</h2><p>Use carried healing supplies before the next encounter. Leaving loses this attempt's progress and all unbanked rewards.</p>${partyMini()}${supplies()}<div class="row wrap">${button("Continue to floor "+(s.run.floor+1),"next-floor",{},false,"primary")}${button("Abandon dungeon","retreat",{},false,"danger")}</div></section>`;
+    const d=W.dungeon(s.seed,s.run.id,s);return `${heading(esc(d.name),`Floor ${s.run.floor}/${d.floors} completed · ${C.difficulties[d.difficulty].name}`,"DUNGEON REST POINT")}<section class="panel dungeon-camp"><div class="floor-track">${Array.from({length:d.floors},(_,i)=>`<div class="${i<s.run.floor?"cleared":i===s.run.floor?"next":""}"><span>${i<s.run.floor?"✓":i===s.run.floor?"◆":"◇"}</span><small>Floor ${i+1}</small></div>`).join("")}</div><h2>Catch your breath</h2><p>Use carried healing supplies before the next encounter. Leaving loses this attempt's progress and all unbanked rewards.</p>${partyMini()}${supplies()}<div class="row wrap">${button("Continue to floor "+(s.run.floor+1),"next-floor",{},false,"primary")}${button("Abandon dungeon","retreat",{},false,"danger")}</div></section>`;
   }
   function idlePage(){
-    const i=s.idle,ids=Object.keys(s.conquered).filter(id=>W.dungeon(s.seed,id)),current=i.queue[i.index],d=current?W.dungeon(s.seed,current):null,reg=d?W.region(s.seed,d.region):null;
+    const i=s.idle,ids=Object.keys(s.conquered).filter(id=>W.dungeon(s.seed,id,s)),current=i.queue[i.index],d=current?W.dungeon(s.seed,current,s):null,reg=d?W.region(s.seed,d.region,s):null;
     if(!idleSelection)idleSelection=new Set(i.queue.length?i.queue:ids.slice(0,1));
-    return `${heading("Idle expedition","Watch previously conquered dungeons while you work. This is a background bonus, not the main progression path.","WATCH MODE")}<section class="panel idle-panel ${i.active?"idle-on":""}"><div class="row spread"><div><div class="eyebrow">${i.active?"EXPEDITION RUNNING":"EXPEDITION STANDBY"}</div><h2 id="idle-dungeon">${esc(d?.name||"Select a conquered dungeon")}</h2><p id="idle-sub">${d?"Lv "+d.level+" · "+C.difficulties[d.difficulty].name:"Conquer a dungeon manually to unlock idle runs."}</p></div><div class="row wrap">${button(compact?"Full view":"Compact view","compact",{},false,"small")}${i.active?button("Stop idle","stop-idle",{},false,"danger"):button("Start selected","start-idle",{},!ids.length,"primary")}</div></div><div id="idle-scene" class="idle-scene">${idleScene()}</div><div class="row spread"><b id="idle-phase">${i.active?"Traversing dungeon":"Paused"}</b><b id="idle-time">${timeText(C.idleMs-i.elapsed)}</b></div><div id="idle-progress">${progress(i.elapsed,C.idleMs,"gold")}</div><p class="hint">5 minutes per clear · 4% of normal gold, materials and XP · zero Fate, gear or recipe unlocks. Active actions stop idle mode.</p><div id="idle-totals" class="stat-grid">${idleTotals()}</div></section>${section("Dungeon queue","Select one or more conquered dungeons. Each is replayed in order, then the queue repeats.",ids.length?`<div class="queue">${ids.map(id=>{const d=W.dungeon(s.seed,id);return `<label class="queue-item"><input type="checkbox" data-change="idle-select" value="${id}" ${idleSelection.has(id)?"checked":""} ${i.active?"disabled":""}><div><b>${esc(d.name)}</b><small>Lv ${d.level} · ${C.difficulties[d.difficulty].name} · ${d.floors} floors</small></div><span>${s.conquered[id]} active clears</span></label>`;}).join("")}</div>`:"<p class='hint'>No conquered dungeons yet. Rootvault is near the starting town.</p>","idle-options")}`;
+    return `${heading("Idle expedition","Watch previously conquered dungeons while you work. This is a background bonus, not the main progression path.","WATCH MODE")}<section class="panel idle-panel ${i.active?"idle-on":""}"><div class="row spread"><div><div class="eyebrow">${i.active?"EXPEDITION RUNNING":"EXPEDITION STANDBY"}</div><h2 id="idle-dungeon">${esc(d?.name||"Select a conquered dungeon")}</h2><p id="idle-sub">${d?"Lv "+d.level+" · "+C.difficulties[d.difficulty].name:"Conquer a dungeon manually to unlock idle runs."}</p></div><div class="row wrap">${button(compact?"Full view":"Compact view","compact",{},false,"small")}${i.active?button("Stop idle","stop-idle",{},false,"danger"):button("Start selected","start-idle",{},!ids.length,"primary")}</div></div><div id="idle-scene" class="idle-scene">${idleScene()}</div><div class="row spread"><b id="idle-phase">${i.active?"Traversing dungeon":"Paused"}</b><b id="idle-time">${timeText(C.idleMs-i.elapsed)}</b></div><div id="idle-progress">${progress(i.elapsed,C.idleMs,"gold")}</div><p class="hint">5 minutes per clear · 4% of normal gold, materials and XP · zero Fate, gear or recipe unlocks. Active actions stop idle mode.</p><div id="idle-totals" class="stat-grid">${idleTotals()}</div></section>${section("Dungeon queue","Select one or more conquered dungeons. Each is replayed in order, then the queue repeats.",ids.length?`<div class="queue">${ids.map(id=>{const d=W.dungeon(s.seed,id,s);return `<label class="queue-item"><input type="checkbox" data-change="idle-select" value="${id}" ${idleSelection.has(id)?"checked":""} ${i.active?"disabled":""}><div><b>${esc(d.name)}</b><small>Lv ${d.level} · ${C.difficulties[d.difficulty].name} · ${d.floors} floors</small></div><span>${s.conquered[id]} active clears</span></label>`;}).join("")}</div>`:"<p class='hint'>No conquered dungeons yet. Rootvault is near the starting town.</p>","idle-options")}`;
   }
   function idleScene(){
-    const i=s.idle,d=W.dungeon(s.seed,i.queue[i.index]||""),reg=d?W.region(s.seed,d.region):W.region(s.seed,W.regionId(s.pos.q,s.pos.r)),crew=i.party.length?i.party:s.party;
+    const i=s.idle,d=W.dungeon(s.seed,i.queue[i.index]||"",s),reg=d?W.region(s.seed,d.region,s):W.region(s.seed,W.regionId(s.pos.q,s.pos.r,s),s),crew=i.party.length?i.party:s.party;
     const floor=d?Math.min(d.floors,1+Math.floor(i.elapsed/C.idleMs*d.floors)):1,enemy=d?{name:floor===d.floors?d.name+" Guardian":reg.biome.enemies[(floor-1)%reg.biome.enemies.length],element:reg.biome.type,boss:floor===d.floors}:null;
     return `${A.battleLandscape(reg.biome,!!d)}<div class="idle-party">${crew.map(id=>`<div style="--hero:${H[id].color}">${A.portrait(H[id])}<b>${name(id)}</b></div>`).join("")}</div><div class="idle-spark">✦</div><div class="idle-foe">${enemy?A.enemy(enemy,reg.biome.accent,reg.biome.id):'<div class="ghost">◆</div>'}<b>${esc(enemy?.name||"Awaiting expedition")}</b></div>`;
   }
@@ -291,8 +291,8 @@
     if(s.starter&&tab==="map"&&!s.run&&!s.battle){const dir={d:[1,0],e:[1,-1],w:[0,-1],a:[-1,0],q:[-1,1],x:[0,1]}[e.key.toLowerCase()];if(dir){e.preventDefault();tile(s.pos.q+dir[0],s.pos.r+dir[1]);}}
   });
   function update(){
-    const now=Date.now(),oldIndex=s.idle.index,oldFloor=Math.floor(s.idle.elapsed/C.idleMs*(W.dungeon(s.seed,s.idle.queue[s.idle.index]||"")?.floors||1)),cycles=G.advanceIdle(s,now);
-    if(tab==="idle"&&!s.battle&&!s.run&&$("idle-progress")){const d=W.dungeon(s.seed,s.idle.queue[s.idle.index]||""),floor=d?Math.min(d.floors,1+Math.floor(s.idle.elapsed/C.idleMs*d.floors)):0;
+    const now=Date.now(),oldIndex=s.idle.index,oldFloor=Math.floor(s.idle.elapsed/C.idleMs*(W.dungeon(s.seed,s.idle.queue[s.idle.index]||"",s)?.floors||1)),cycles=G.advanceIdle(s,now);
+    if(tab==="idle"&&!s.battle&&!s.run&&$("idle-progress")){const d=W.dungeon(s.seed,s.idle.queue[s.idle.index]||"",s),floor=d?Math.min(d.floors,1+Math.floor(s.idle.elapsed/C.idleMs*d.floors)):0;
       $("idle-progress").innerHTML=progress(s.idle.elapsed,C.idleMs,"gold");$("idle-time").textContent=timeText(C.idleMs-s.idle.elapsed);$("idle-phase").textContent=s.idle.active&&d?"Floor "+floor+" / "+d.floors+" · simulated patrol":"Paused";
       if(d&&(oldIndex!==s.idle.index||oldFloor!==floor-1||cycles)){$("idle-scene").innerHTML=idleScene();$("idle-dungeon").textContent=d.name;$("idle-sub").textContent="Lv "+d.level+" · "+C.difficulties[d.difficulty].name;}
       if(cycles)$("idle-totals").innerHTML=idleTotals();

@@ -78,7 +78,7 @@
     const W=L.world,parts=[];
     for(let i=0;i<6;i++){
       const [dq,dr]=W.dirs[i],q=t.q+dq,r=t.r+dr;
-      if(!s.known[W.key(q,r)]||W.regionId(q,r)===t.region)continue;
+      if(!s.known[W.key(q,r)]||W.regionId(q,r,s)===t.region)continue;
       // Each shared edge drawn once, on its lower lexicographic coordinate.
       if(q<t.q||q===t.q&&r<t.r)continue;
       const a=-i*Math.PI/3,p1=a-Math.PI/6,p2=a+Math.PI/6;
