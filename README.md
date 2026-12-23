@@ -18,7 +18,7 @@ Choose exactly one of four companions: Leon Hart (Iron Vanguard), Reina Ashford 
 
 ## World and town systems
 
-- Seeded procedural axial hex world. Fixed 13×13 regions: the starting zone is level 1–4, each ring adds four levels. Enemies do not scale to your party.
+- Seeded procedural axial hex world. Only the starter is fixed at 13×13; outer territories have seed-dependent connected shapes and sizes. The starting zone is level 1–4, each ring adds four levels. Enemies do not scale to your party.
 - Default vision is five hexes; the highest living scout passive adds two. Previously explored terrain and static POIs remain visible; live enemy and gathering events are visible only within vision.
 - Step to adjacent hexes by clicking, or D/E/W/A/Q/X. Pan, zoom and center; Journal locates known towns and dungeons. Sparse activities reroll independently with an approximately 8% per-step chance, and wandering bosses have a 30% chance of moving one hex each step. Most regions have one dungeon; a second appears in 12% of nonstarter regions. Existing discovered dungeon POIs are preserved on migration. The starter town and practice tiles are protected from bosses.
 - World time starts at 08:00 on Day 1 and advances 30 game minutes with each hex movement (48 moves per day). From 20:00 to 06:00, roaming enemies and wandering bosses have 12% more base HP, attack and defense; speed and rewards are unchanged. Towns, dungeons, idle, and waiting do not advance or depend on the world clock. The map and combat screens display the phase.
@@ -104,7 +104,7 @@ Run `npm run balance` for 432 deterministic, at-level multi-floor dungeon trials
 
 ## Expanding frontier and adaptive interface (v0.9)
 
-New worlds use deterministic expanding axial bands: the starter region remains 13×13, the dimensions of outer regions vary and gradually grow to at most 35 hexes per axis. Region level bands, biome IDs, dungeon difficulty rules, and quest economy are unchanged. Older saves freeze the old 13×13 geometry within a square prefix large enough to contain all charted cells and referenced towns, dungeons, bosses and quests, and expand the uncharted bands beyond it. Region sizes and local survey progress appear in the atlas. The atlas also has a closer radius-3 zoom and a Local view shortcut. No new save slot is required.
+New worlds use seed-grown territories, with a fixed 13×13 tutorial area and larger average region areas farther away. Anchor spacing grows to a bounded scale, but region dimensions are not preset. Region level bands, biome IDs, dungeon difficulty rules, and quest economy are unchanged. Older saves freeze the old 13×13 geometry within a square prefix large enough to contain all charted cells and referenced towns, dungeons, bosses and quests, and expand the uncharted bands beyond it. Region sizes and local survey progress appear in the atlas. The atlas also has a closer radius-3 zoom and a Local view shortcut. No new save slot is required.
 
 The art pass adds four painted battle environments, Reina's wide showcase, a camp painting and three material swatches, with 28 framed icon assets. They are local WebP/SVG files; real menus remain HTML and the world remains a procedural SVG map. The character portrait roster count is unchanged. New `styles/adaptive.css` holds the layout overrides, including the map/party dock, tabbed Crew, desktop command rail and compact mobile/side-monitor views. `npm run test:browser` is an optional Chromium viewport smoke test (requires `playwright` installed separately). Runtime still has no dependencies.
 
@@ -114,7 +114,7 @@ For optional development QA, install Playwright (`npm install --no-save --packag
 
 ### Irregular territory generation
 
-New worlds use shared seeded, undulating boundaries between expanding axial bands. Every territory has contiguous rows and a common interior spine; actual tile count differs from its bounding dimensions. The starter region and the protected prefix of existing saves remain unchanged. Saves from the v0.9 review build preserve their previously explored rectangular geometry as well. Region level ranges and gameplay rules remain fixed. Outer regions can be elongated or asymmetric; this generator intentionally retains straight horizontal band seams to guarantee connected territories and predictable lookup costs.
+The earlier review build used undulating axial-band boundaries. Layout v3 replaces that approach with seeded frontier growth (below); previously charted review worlds retain their existing territory geometry.
 
 ### Seed-grown territories (layout v3)
 

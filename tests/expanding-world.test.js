@@ -69,3 +69,18 @@ test("v2 irregular saves preserve entire referenced territories, POIs and saved 
  assert.equal(loaded.worldLayout.version,3);assert.deepEqual(W.region(s.seed,id,loaded),reg);assert.deepEqual(W.regionCells(s.seed,id,loaded),cells);assert.deepEqual(W.boss(loaded,id),boss);
  for(const t of old)assert.deepEqual(W.at(s.seed,t.q,t.r,loaded),t);
 });
+
+test("neighboring growth territories partition a chart window exactly once and keep POIs discoverable",()=>{
+ for(const seed of [1,12,42,107])for(const frozenRadius of [0,2]){
+  const s=G.fresh(seed,0);s.worldLayout={version:3,legacyRadius:0,frozenRadius,previousVersion:2,previousFrozenRadius:0};
+  const ids=[];for(let x=-3;x<=3;x++)for(let y=-3;y<=3;y++)ids.push(x+","+y);
+  const seen=new Map();
+  for(const id of ids){const cells=W.regionCells(seed,id,s),reg=W.region(seed,id,s);
+   assert.equal(cells.length,reg.bounds.area);
+   for(const p of cells){const k=W.key(p.q,p.r);assert.ok(!seen.has(k),"Overlapping territory "+k);seen.set(k,id);assert.equal(W.regionId(p.q,p.r,s),id);}
+   assert.equal(W.at(seed,reg.town.q,reg.town.r,s).poi.id,reg.town.id);
+   assert.equal(W.at(seed,reg.dungeons[0].q,reg.dungeons[0].r,s).poi.id,reg.dungeons[0].id);
+  }
+  for(let q=-30;q<=30;q++)for(let r=-30;r<=30;r++)assert.equal(seen.get(W.key(q,r)),W.regionId(q,r,s));
+ }
+});

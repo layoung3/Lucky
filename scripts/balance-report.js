@@ -42,7 +42,7 @@ function run(){
  for(const [team,ids] of teams)for(const diff of [0,1,2])for(const prepared of [false,true]){
   let runs=0,wins=0,healthSum=0,actions=0,floors=0;
   for(let seed=0;seed<150&&runs<12;seed++){
-   const d=W.region(seed,"2,0").dungeons[0];if(d.difficulty!==diff)continue;
+   const d=W.region(seed,"2,0",G.fresh(seed,0)).dungeons[0];if(d.difficulty!==diff)continue;
    const s=makeParty(seed,ids,d.level,prepared);s.pos={q:d.q,r:d.r};
    if(!G.startDungeon(s))throw Error("Unable to enter "+d.id);
    runs++;floors+=d.floors;let n=0;

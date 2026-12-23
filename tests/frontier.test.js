@@ -12,7 +12,7 @@ test("higher enemy levels grow independently of player level, leaving levels 1â€
 test("nonstarter town discovery is not guaranteed and dawn roll is deterministic",()=>{
  let initial=0,posted=0,quiet=0;
  for(let seed=0;seed<100;seed++){
-  const s=starter(seed),town=W.region(seed,"1,0").town,board=G.ensureBoard(s,town);
+  const s=starter(seed),town=W.region(seed,"1,0",s).town,board=G.ensureBoard(s,town);
   initial+=board.offers.length;assert.ok(board.offers.length<=1);
   for(let day=0;day<10;day++){
    board.offers=[];s.moves=44+day*48;G.refreshBoards(s);assert.ok(board.offers.length<=1);
@@ -29,7 +29,7 @@ test("a full or missed dawn cannot reroll after clearing a slot on the same day"
  const loaded=G.deserialize(G.serialize(s),0);assert.equal(G.boardStatus(loaded,t).outcome,"full");assert.equal(G.board(loaded).length,2);
 });
 test("discovered town initializes board once even if not visited",()=>{
- const s=starter(),town=W.region(s.seed,"1,0").town;
+ const s=starter(),town=W.region(s.seed,"1,0",s).town;
  delete s.boards[town.id];s.known[W.key(town.q,town.r)]=true;
  const a=G.deserialize(G.serialize(s),0),b=G.deserialize(G.serialize(a),0);
  assert.ok(a.boards[town.id]);assert.deepEqual(a.boards[town.id],b.boards[town.id]);
@@ -39,7 +39,7 @@ test("bosses cannot arrive on a player destination and their saved patrol is det
  for(let seed=0;seed<40;seed++){
   let s=starter(seed),pos={q:13,r:0};s.pos=pos;
   for(let n=0;n<50;n++){
-   const [dq,dr]=W.dirs[W.hash(seed,n,"path")%6],to={q:pos.q+dq,r:pos.r+dr},region=W.regionId(to.q,to.r),old=W.boss(s,region);
+   const [dq,dr]=W.dirs[W.hash(seed,n,"path")%6],to={q:pos.q+dq,r:pos.r+dr},region=W.regionId(to.q,to.r,s),old=W.boss(s,region);
    const planned=old.q===to.q&&old.r===to.r;W.advanceBosses(s,pos,to);s.pos=to;s.moves++;steps++;
    const now=W.boss(s,region);
    assert.equal(now.q===to.q&&now.r===to.r,planned);
