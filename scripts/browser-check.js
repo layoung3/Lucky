@@ -1,5 +1,5 @@
 "use strict";
-// Optional dev-only browser QA. Install: npm install --no-save --package-lock=false playwright@1.51.1
+// Optional dev-only browser QA. Install: npm install --no-save --package-lock=false playwright@1.66.1
 // Then: npx playwright install chromium && npm run test:browser
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),{spawn}=require("node:child_process"),fs=require("node:fs"),path=require("node:path");
 require("../src/content.js");require("../src/world.js");require("../src/combat.js");require("../src/engine.js");
