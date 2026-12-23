@@ -10,7 +10,19 @@
       "showcaseAspect": "wide"
     },
     "medic-tide": {
-      "portrait": "artwork/characters/portraits/medic-tide.webp"
+      "portrait": "artwork/characters/portraits/medic-tide.webp",
+      "battle": "artwork/characters/battle/idle/medic-tide.webp",
+      "motion": "support",
+      "design": "Tide healer · long blue hair, shell and flower hair ornaments, flowing embroidered azure coat, ornate water-vessel staff",
+      "artSource": "separated medic lineup figure and matching portrait crop",
+      "signature": {
+        "asset": "artwork/effects/characters/tide-ribbon.svg",
+        "states": [
+          "cast",
+          "support"
+        ],
+        "style": "tide-ribbon"
+      }
     },
     "scout-volt": {
       "portrait": "artwork/characters/portraits/scout-volt.webp"
@@ -58,14 +70,50 @@
       "portrait": "artwork/characters/portraits/duelist-umbral.webp"
     },
     "medic-ember": {
-      "portrait": "artwork/characters/portraits/medic-ember.webp"
+      "portrait": "artwork/characters/portraits/medic-ember.webp",
+      "battle": "artwork/characters/battle/idle/medic-ember.webp",
+      "motion": "support",
+      "design": "Ember rescue surgeon · heatproof leather coat, fur collar, fireproof medical pack, brass ember lantern and field case",
+      "artSource": "separated medic lineup figure and matching portrait crop",
+      "signature": {
+        "asset": "artwork/effects/characters/ember-restoration.svg",
+        "states": [
+          "cast",
+          "support"
+        ],
+        "style": "ember-restoration"
+      }
     },
     "medic-verdant": {
-      "portrait": "artwork/characters/portraits/medic-verdant.webp"
+      "portrait": "artwork/characters/portraits/medic-verdant.webp",
+      "battle": "artwork/characters/battle/idle/medic-verdant.webp",
+      "motion": "support",
+      "design": "Woodland herbalist · wide botanical hat, forest flowers, layered linen and green robes, wicker herb basket, living vine staff and terrarium",
+      "artSource": "separated medic lineup figure and matching portrait crop",
+      "signature": {
+        "asset": "artwork/effects/characters/verdant-bloom.svg",
+        "states": [
+          "cast",
+          "support"
+        ],
+        "style": "verdant-bloom"
+      }
     },
     "medic-volt": {
       "portrait": "artwork/characters/portraits/medic-volt.webp",
-      "splash": "artwork/characters/splash/medic-volt.webp"
+      "previousSplash": "artwork/characters/splash/medic-volt.webp",
+      "battle": "artwork/characters/battle/idle/medic-volt.webp",
+      "motion": "support",
+      "design": "Lightning physician · dark hair and spectacles, ivory and indigo conductor robes, brass medical apparatus, gold lightning needles and charged vials",
+      "artSource": "separated medic lineup figure and matching portrait crop",
+      "signature": {
+        "asset": "artwork/effects/characters/volt-pulse.svg",
+        "states": [
+          "cast",
+          "support"
+        ],
+        "style": "volt-pulse"
+      }
     },
     "scout-verdant": {
       "portrait": "artwork/characters/portraits/scout-verdant.webp",

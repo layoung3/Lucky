@@ -27,3 +27,10 @@ test("new legendary scouts have distinct designs and action effects",()=>{
 test("each new figure is assigned its actual roster identity and appropriate motion",()=>{
  for(const [id,name,rarity,motion] of [["medic-aether","Liora Celest",4,"support"],["scout-tide","Sora Minato",3,"swift"],["scout-frost","Nikolai Varga",5,"ranged"],["scout-aether","Orion Lux",5,"astral"],["scout-umbral","Rin Shigure",3,"swift"],["artillery-tide","Morgan Reef",4,"ranged"],["artillery-verdant","Sylvie Moss",3,"ranged"],["artillery-iron","Gareth Knox",4,"ranged"]]){const h=C.H[id],e=M.characters[id];assert.equal(h.name,name);assert.equal(h.rarity,rarity);assert.equal(e.motion,motion);assert.ok(A.battleFigure(h).includes('data-motion="'+motion+'"'));assert.ok(e.artSource);}
 });
+
+test("all eight Medics have matching full-body art; redesigned medics use their own figure and effects",()=>{
+ const medics=C.heroes.filter(h=>h.role==="Medic");assert.equal(medics.length,8);
+ for(const h of medics){const e=M.characters[h.id];assert.ok(e.portrait&&e.battle);assert.ok(A.portrait(h).includes(e.portrait));assert.ok(A.battleFigure(h).includes(e.battle));}
+ for(const [id,name,style] of [["medic-ember","Amelia Ward","ember-restoration"],["medic-tide","Nerissa Hale","tide-ribbon"],["medic-verdant","Clara Wren","verdant-bloom"],["medic-volt","Yuna Takahashi","volt-pulse"]]){const h=C.H[id],e=M.characters[id];assert.equal(h.name,name);assert.equal(e.motion,"support");assert.equal(e.signature.style,style);assert.ok(A.showcase(h).includes(e.battle));assert.ok(A.battleFigure(h,"cast").includes(e.signature.asset));assert.ok(A.battleFigure(h,"support").includes(e.signature.asset));assert.ok(!A.battleFigure(h,"idle").includes(e.signature.asset));}
+ assert.ok(M.characters["medic-volt"].previousSplash);assert.equal(M.characters["medic-volt"].splash,undefined);
+});

@@ -98,3 +98,17 @@ body{min-width:0;overflow-wrap:anywhere}
 @keyframes signature-frost-shot{0%{opacity:0;transform:translateX(-13%) scale(.72)}30%{opacity:1}62%{opacity:1;transform:translateX(12%) scale(1.12)}100%{opacity:0;transform:translateX(35%) scale(1.15)}}
 @keyframes signature-starpath-sweep{0%{opacity:0;transform:rotate(-22deg) scale(.7)}36%{opacity:1}78%{opacity:.86;transform:rotate(9deg) scale(1.06)}100%{opacity:.13;transform:rotate(20deg) scale(1.14)}}
 @media(prefers-reduced-motion:reduce){.full-figure-stage .battle-unit:has([data-motion="ranged"]) .fighter-art,.signature-frostbolt,.signature-starpath{animation:none!important;transform:none!important}}
+
+/* Medic individual affinity overlays. Distinct shapes, colors and movement;
+   these are presentation only and play on the existing event frames. */
+.signature-ember-restoration,.signature-tide-ribbon,.signature-verdant-bloom,.signature-volt-pulse{inset:-8% -13% -5%;animation:medic-affinity-rise calc(430ms / var(--play-rate,1)) ease-out both}
+.signature-ember-restoration .signature-art{filter:drop-shadow(0 0 8px #ffad54)}
+.signature-tide-ribbon{animation:medic-tide-spiral calc(430ms / var(--play-rate,1)) ease-out both}
+.signature-tide-ribbon .signature-art{filter:drop-shadow(0 0 8px #79dafa)}
+.signature-verdant-bloom .signature-art{filter:drop-shadow(0 0 7px #a5e49b)}
+.signature-volt-pulse{animation:medic-volt-flash calc(430ms / var(--play-rate,1)) ease-out both}
+.signature-volt-pulse .signature-art{filter:drop-shadow(0 0 7px #f3d387)}
+@keyframes medic-affinity-rise{0%{opacity:0;transform:translateY(10%) scale(.6)}35%{opacity:1}75%{opacity:.8;transform:translateY(-2%) scale(1.04)}100%{opacity:0;transform:translateY(-10%) scale(1.17)}}
+@keyframes medic-tide-spiral{0%{opacity:0;transform:rotate(-35deg) scale(.64)}35%{opacity:1}75%{opacity:.85;transform:rotate(15deg) scale(1.06)}100%{opacity:0;transform:rotate(25deg) scale(1.16)}}
+@keyframes medic-volt-flash{0%{opacity:0;transform:scale(.76)}24%{opacity:1;transform:scale(1.03)}48%{opacity:.5}65%{opacity:.92;transform:scale(1.1)}100%{opacity:0;transform:scale(1.16)}}
+@media(prefers-reduced-motion:reduce){.signature-ember-restoration,.signature-tide-ribbon,.signature-verdant-bloom,.signature-volt-pulse{animation:none!important;transform:none!important;opacity:.65}}

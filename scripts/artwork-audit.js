@@ -20,6 +20,7 @@ for(const h of C.heroes){
  const entry=M.characters?.[h.id]||{},portrait=entry.portrait||null,battle=entry.battle||null;
  const p=verify(h.id,"portrait",portrait,"portraits"),b=verify(h.id,"battle",battle,"battle"),poses=[];
  if(entry.splash&&!fs.existsSync(path.resolve(root,entry.splash)))issues.push(h.id+": missing splash");
+ if(entry.previousSplash&&!fs.existsSync(path.resolve(root,entry.previousSplash)))issues.push(h.id+": missing archived splash");
  if(entry.signature){const sig=entry.signature,target=path.resolve(root,sig.asset||"");if(!target.startsWith(path.join(root,"artwork","effects","characters")+path.sep)||path.extname(target)!==".svg"||!fs.existsSync(target))issues.push(h.id+": missing/invalid signature effect");if(!Array.isArray(sig.states)||sig.states.some(x=>!poseNames.has(x)))issues.push(h.id+": invalid signature states");}
  for(const [pose,file] of Object.entries(entry.poses||{})){
   if(!poseNames.has(pose)){issues.push(h.id+": unknown pose "+pose);continue;}
