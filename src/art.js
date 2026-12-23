@@ -85,8 +85,8 @@
     const state=validPoses.has(pose)?pose:"idle",asset=battleAsset(h,state),entry=L.assetManifest?.characters?.[h.id];
     if(!asset)return portrait(h);
     const safe=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    const motion=["swift","support","astral","ranged","heavy"].includes(entry.motion)?entry.motion:"heavy";
-    return `<span class="battle-figure ${h.rarity===5?"legendary-figure":""}" data-pose="${state}" data-motion="${motion}" role="img" aria-label="${safe(h.name)} full-body illustration"><span class="battle-figure-fallback" aria-hidden="true">${portrait(h)}</span><span class="figure-ground" aria-hidden="true"></span><img class="portrait-image battle-figure-art" src="${safe(asset)}" alt="" draggable="false"><span class="figure-aura" aria-hidden="true"></span></span>`;
+    const motion=["swift","support","astral","ranged","heavy"].includes(entry.motion)?entry.motion:"heavy",sig=entry.signature,signature=sig?.states?.includes(state)&&["ember","astral","serum"].includes(sig.style)?`<span class="figure-signature signature-${sig.style}" aria-hidden="true"><img class="portrait-image signature-art" src="${safe(sig.asset)}" alt="" draggable="false"></span>`:"";
+    return `<span class="battle-figure ${h.rarity===5?"legendary-figure":""}" data-pose="${state}" data-motion="${motion}" role="img" aria-label="${safe(h.name)} full-body illustration"><span class="battle-figure-fallback" aria-hidden="true">${portrait(h)}</span><span class="figure-ground" aria-hidden="true"></span><img class="portrait-image battle-figure-art" src="${safe(asset)}" alt="" draggable="false"><span class="figure-aura" aria-hidden="true"></span>${signature}</span>`;
   }
   function showcase(h){
     const entry=L.assetManifest?.characters?.[h.id],asset=entry?.splash||entry?.battle;

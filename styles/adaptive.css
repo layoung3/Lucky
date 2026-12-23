@@ -69,3 +69,19 @@ body{min-width:0;overflow-wrap:anywhere}
 @media(max-width:590px){.combat-workspace .full-figure-stage .fighter-art{height:clamp(65px,19vw,90px)}.combat-workspace .full-figure-stage .fighter-art .battle-figure-art{max-height:none}.hero-profile>.full-figure-showcase{max-height:215px}.compact .idle-party .battle-figure{height:65px}}
 @media(max-height:480px){.compact .idle-party .battle-figure{height:58px;max-width:60px}}
 @media(prefers-reduced-motion:reduce){.battle-figure-art,.battle-unit:has(.battle-figure) .fighter-art{animation:none!important;transition:none!important}.figure-aura{opacity:.35}}
+
+/* Individual signature VFX. Only event-frame poses activate these layers;
+   they never alter the timing of the simulation or hide HP/target controls. */
+.figure-signature{position:absolute;inset:-9% -12% -5%;z-index:3;pointer-events:none;display:block;transform-origin:50% 50%}
+.figure-signature .signature-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 5px #d8bbff70)}
+.battle-figure:not(:has(.battle-figure-art))>.figure-signature{display:none}
+.signature-ember{inset:-5% -18% -7%;animation:signature-ember-sweep calc(360ms / var(--play-rate,1)) cubic-bezier(.15,.45,.2,1) both}
+.signature-ember .signature-art{filter:drop-shadow(0 0 7px #ff833e)}
+.signature-astral{animation:signature-astral-orbit calc(450ms / var(--play-rate,1)) ease-out both}
+.signature-serum{animation:signature-serum-pulse calc(430ms / var(--play-rate,1)) ease-out both}
+.signature-serum .signature-art{filter:drop-shadow(0 0 6px #8cffd8)}
+.battle-figure[data-pose="victory"] .signature-astral{animation:signature-astral-orbit 700ms ease-out both}
+@keyframes signature-ember-sweep{0%{opacity:0;transform:translateX(-14%) rotate(-32deg) scale(.65)}32%{opacity:.92}65%{opacity:1;transform:translateX(9%) rotate(12deg) scale(1.12)}100%{opacity:0;transform:translateX(24%) rotate(35deg) scale(1.17)}}
+@keyframes signature-astral-orbit{0%{opacity:0;transform:rotate(-35deg) scale(.65)}38%{opacity:1}78%{opacity:.85;transform:rotate(12deg) scale(1.03)}100%{opacity:.12;transform:rotate(24deg) scale(1.14)}}
+@keyframes signature-serum-pulse{0%{opacity:0;transform:scale(.55)}34%{opacity:1}70%{opacity:.8;transform:scale(1.05)}100%{opacity:0;transform:scale(1.2)}}
+@media(prefers-reduced-motion:reduce){.figure-signature{animation:none!important;opacity:.65;transform:none!important}}

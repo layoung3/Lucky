@@ -91,7 +91,15 @@
       "portrait": "artwork/characters/portraits/scout-ember.webp",
       "battle": "artwork/characters/battle/idle/scout-ember.webp",
       "design": "Ember expedition rogue · long copper-red hair, brass goggles, sweeping flame scarf and twin ember blades",
-      "motion": "swift"
+      "motion": "swift",
+      "signature": {
+        "asset": "artwork/effects/characters/rafael-ember-trail.svg",
+        "states": [
+          "attack",
+          "cast"
+        ],
+        "style": "ember"
+      }
     },
     "scout-iron": {
       "portrait": "artwork/characters/portraits/scout-iron.webp",
@@ -108,7 +116,35 @@
       "portrait": "artwork/characters/portraits/conductor-aether.webp",
       "battle": "artwork/characters/battle/idle/conductor-aether.webp",
       "design": "Celestial maestro · platinum hair, astrolabe staff, orbital cards, star-map robes and floating halo",
-      "motion": "astral"
+      "motion": "astral",
+      "signature": {
+        "asset": "artwork/effects/characters/seraphina-orbit.svg",
+        "states": [
+          "cast",
+          "support",
+          "victory"
+        ],
+        "style": "astral"
+      }
+    },
+    "medic-iron": {
+      "portrait": "artwork/characters/portraits/medic-iron.webp",
+      "battle": "artwork/characters/battle/idle/medic-iron.webp",
+      "motion": "support",
+      "design": "Broad-shouldered field surgeon · cropped violet hair, cheek scar, brass prosthetic medical gauntlet, teal scarf, ivory coat and serum satchel",
+      "signature": {
+        "asset": "artwork/effects/characters/hugo-serum-ring.svg",
+        "states": [
+          "cast",
+          "support"
+        ],
+        "style": "serum"
+      }
+    },
+    "trickster-umbral": {
+      "portrait": "artwork/characters/portraits/trickster-umbral.webp",
+      "motion": "swift",
+      "design": "Theatrical illusionist · dark burgundy updo, crimson spider lilies, embroidered kimono armor, crane tattoo and lacquered folding fan"
     }
   },
   "effects": {

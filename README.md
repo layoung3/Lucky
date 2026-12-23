@@ -1,4 +1,4 @@
-# Lucky — Hex Frontier (v0.9.1)
+# Lucky — Hex Frontier (v0.9.2)
 
 A free local-first, single-player exploration and tactical gacha RPG. Version 0.4 introduces an illustrated artwork library, animated combat playback, explicit target selection, persistent victory/defeat reports, and a day/night cycle. The 120-character roster, starter tutorial, speed-based combat, independent dungeon lengths, and eight affinities remain intact.
 
@@ -123,3 +123,7 @@ Only Alderwatch's 169-cell tutorial territory is standardized in new worlds. Out
 ## Character art integration (v0.9.1)
 
 Six new illustrated portraits and five matching full-body battle illustrations, using transparent WebP cutouts and a manifest-driven state/pose loader. Full figures appear in active combat, dungeon reports, idle expeditions and Crew showcase; initiative portraits stay small. Basic attacks, skill casts, guards, hits, support effects and victories use role-appropriate motion or a registered pose override. The engine and saved progression are unchanged. Roster coverage: 29/120 portraits, 5/120 full-body assets, 5/120 paired; the art pass is not finished. `npm run art:audit` tracks both categories, and `--complete` checks paired coverage.
+
+## Roster art continuation (v0.9.2)
+
+Hugo Bell receives a matched portrait/full-body figure, and Asher Graves receives a distinct illusionist portrait. Character-specific animation overlays for Rafael, Seraphina and Hugo use local original SVG effects and the existing action-event playback. Portrait coverage is 31/120; full-body pairs are 6/120. No changes to balance, saves, exploration, or character mechanics. Artwork completion remains outstanding.
