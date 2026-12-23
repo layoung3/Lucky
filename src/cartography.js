@@ -52,7 +52,7 @@
     const p=t.poi,raw=p.name||"",safe=raw.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),width=Math.max(34,Math.min(106,raw.length*4.1+10));
     return `<g class="place-label" transform="translate(${x} ${y+14})"><rect x="${-width/2}" y="0" width="${width}" height="11" rx="2" fill="#111e30" fill-opacity=".92" stroke="${conquered?"#97cda2":p.kind==="town"?"#d9b87a":"#aa99d7"}" stroke-width=".65"/><text y="7.7" text-anchor="middle" fill="#f1e4c6" font-size="6.7" font-weight="600">${safe}</text></g>`;
   }
-  const zoomLevels=[5,8,12,18,26,38,54,80];
+  const zoomLevels=[3,5,8,12,18,26,38,54,80];
   function zoomStep(value,delta){
     if(delta>0)return zoomLevels.find(x=>x>value)||value;
     return zoomLevels.slice().reverse().find(x=>x<value)||value;

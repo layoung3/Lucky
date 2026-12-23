@@ -1,6 +1,6 @@
 "use strict";
 const http=require("node:http"),fs=require("node:fs"),path=require("node:path");
-const allowed=new Set(["index.html","styles/game.css","styles/frontier.css","src/cartography.js","src/content.js","src/world.js","src/combat.js","src/engine.js","src/art.js","src/ui.js","src/battle-presentation.js","artwork/manifest.js"]);
+const allowed=new Set(["index.html","styles/game.css","styles/frontier.css","styles/adaptive.css","src/cartography.js","src/content.js","src/world.js","src/combat.js","src/engine.js","src/art.js","src/ui.js","src/battle-presentation.js","artwork/manifest.js"]);
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".svg":"image/svg+xml",".gif":"image/gif",".json":"application/json",".webm":"video/webm"};
 http.createServer((req,res)=>{
   if(!["GET","HEAD"].includes(req.method)){res.writeHead(405,{Allow:"GET, HEAD"});res.end();return;}

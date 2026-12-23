@@ -1,4 +1,4 @@
-# Lucky — Hex Frontier (v0.8.0)
+# Lucky — Hex Frontier (v0.9.0)
 
 A free local-first, single-player exploration and tactical gacha RPG. Version 0.4 introduces an illustrated artwork library, animated combat playback, explicit target selection, persistent victory/defeat reports, and a day/night cycle. The 120-character roster, starter tutorial, speed-based combat, independent dungeon lengths, and eight affinities remain intact.
 
@@ -101,3 +101,9 @@ Run `npm run balance` for 432 deterministic, at-level multi-floor dungeon trials
 - Bosses roll 30% to move per player step, but origin and destination tiles are reserved; stepping deliberately onto a displayed boss engages it even if it would otherwise move away. Per-region movement anchors are saved and deterministic.
 - Every duplicate yields Echo dust and one character-specific echo until rank capacity. Consume an echo for an awakening rank (maximum 5). Each rank grants +5% HP/ATK/DEF and one freely swappable focus: Harmony (+4% all three, identical to legacy +9%), Vitality (+10% HP), Force (+10% ATK), Aegis (+10% DEF), Tempo (+3 pre-diminishing speed), or +7% power to an unlocked numerical skill. Skill focus increases the base coefficient, not secondary durations or costs. Existing ranks default to Harmony. Excess echoes grant 3× rarity dust rather than 2×. HP fraction is maintained on respec. Skills still unlock at levels 5 and 12. Existing SP gains/costs remain; capacity rises to 10, with disruptor weighting normalized to the larger cap.
 - New local SVG region heraldry, atlas compass and echo crystal assets extend the existing illustrated navy/gold interface. No new painted character portraits are included in this pass.
+
+## Expanding frontier and adaptive interface (v0.9)
+
+New worlds use deterministic expanding axial bands: the starter region remains 13×13, the dimensions of outer regions vary and gradually grow to at most 35 hexes per axis. Region level bands, biome IDs, dungeon difficulty rules, and quest economy are unchanged. Older saves freeze the old 13×13 geometry within a square prefix large enough to contain all charted cells and referenced towns, dungeons, bosses and quests, and expand the uncharted bands beyond it. Region sizes and local survey progress appear in the atlas. The atlas also has a closer radius-3 zoom and a Local view shortcut. No new save slot is required.
+
+The art pass adds four painted battle environments, Reina's wide showcase, a camp painting and three material swatches, with 28 framed icon assets. They are local WebP/SVG files; real menus remain HTML and the world remains a procedural SVG map. The character portrait roster count is unchanged. New `styles/adaptive.css` holds the layout overrides, including the map/party dock, tabbed Crew, desktop command rail and compact mobile/side-monitor views. `npm run test:browser` is an optional Chromium viewport smoke test (requires `playwright` installed separately). Runtime still has no dependencies.
