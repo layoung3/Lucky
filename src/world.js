@@ -50,7 +50,7 @@
     const base=bandBounds(x,s,"q");
     return {min:base.min+boundaryOffset(x-1,y,r,s),max:base.max+boundaryOffset(x,y,r,s)};
   }
-  function regionId(q,r,s){
+  function legacyRegionId(q,r,s){
     const y=axisIndex(r,s,"r");let x=axisIndex(q,s,"q");
     if(s?.worldLayout?.version!==2)return key(x,y);
     const b=rowBounds(x,y,r,s);
@@ -58,7 +58,7 @@
     return key(x,y);
   }
   const geometryCache=new Map();
-  function geometry(x,y,s){
+  function legacyGeometry(x,y,s){
     const qBand=bandBounds(x,s,"q"),rBand=bandBounds(y,s,"r"),cacheKey=[s?.seed??0,s?.worldLayout?.version||0,legacyRadius(s),frozenRadius(s),x,y].join("|");
     if(geometryCache.has(cacheKey))return geometryCache.get(cacheKey);
     let qMin=Infinity,qMax=-Infinity,area=0;const rows=[];
@@ -70,46 +70,144 @@
     const out={bounds,rows,center:{q:qBand.center,r:rBand.center}};
     geometryCache.set(cacheKey,out);if(geometryCache.size>512)geometryCache.delete(geometryCache.keys().next().value);return out;
   }
+  // Layout v3: connected seeded growth. Anchor spacing sets only the average
+  // regional scale; it does not prescribe a region's width, outline or area.
+  // Four-way junction patches are finite work units, not region boundaries.
+  // Their shared edges use the same deterministic seeds, and every claimed
+  // cell has a parent path back to one regional anchor. This provides
+  // connected territories without an exploration-order-dependent world map.
+  const patchCache=new Map(),territoryCache=new Map(),regionCache=new Map();
+  const isGrowth=s=>s?.worldLayout?.version===3;
+  const layoutKey=s=>[s?.seed??0,s?.worldLayout?.version||0,legacyRadius(s),frozenRadius(s),s?.worldLayout?.previousVersion||0,s?.worldLayout?.previousFrozenRadius||0].join("|");
+  function oldState(s){return {seed:s.seed,worldLayout:{version:s.worldLayout.previousVersion||1,legacyRadius:legacyRadius(s),frozenRadius:s.worldLayout.previousFrozenRadius||0}};}
+  const protectedRegion=(x,y,s)=>Math.max(Math.abs(x),Math.abs(y))<=frozenRadius(s);
+  const protectedPatch=(x,y,s)=>Math.min(Math.abs(x),Math.abs(x+1))<=frozenRadius(s)&&Math.min(Math.abs(y),Math.abs(y+1))<=frozenRadius(s);
+  function patchIndex(value,s,axis){
+    const i=axisIndex(value,s,axis);
+    return value<bandBounds(i,s,axis).center?i-1:i;
+  }
+  function sharedCut(seed,ax,ay,bx,by,length){
+    // A regional growth trait biases the meeting point independently on
+    // each edge; no fixed tile quota or width is imposed.
+    const weight=(x,y)=>.72+.64*roll(seed,x,y,"territory-weight");
+    const center=weight(ax,ay)/(weight(ax,ay)+weight(bx,by));
+    const t=Math.max(.19,Math.min(.81,center+(roll(seed,ax,ay,bx,by,"frontier-seam")-.5)*.46));
+    return Math.max(1,Math.min(length-1,Math.round(length*t)));
+  }
+  // Minimal binary priority queue, using a stable insertion sequence for ties.
+  function queue(){
+    const a=[];let seq=0;
+    const less=(x,y)=>x.cost<y.cost||x.cost===y.cost&&x.seq<y.seq;
+    return {get size(){return a.length;},push(value){const item={...value,seq:seq++};let i=a.length;a.push(item);while(i>0){const j=(i-1)>>1;if(!less(item,a[j]))break;a[i]=a[j];i=j;}a[i]=item;},pop(){const out=a[0],last=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let j=i*2+1;if(j+1<a.length&&less(a[j+1],a[j]))j++;if(!less(a[j],last))break;a[i]=a[j];i=j;}a[i]=last;}return out;}};
+  }
+  function growthPatch(x,y,s){
+    const ck=layoutKey(s)+"|"+x+","+y;
+    if(patchCache.has(ck))return patchCache.get(ck);
+    const q0=bandBounds(x,s,"q").center,q1=bandBounds(x+1,s,"q").center,r0=bandBounds(y,s,"r").center,r1=bandBounds(y+1,s,"r").center;
+    const width=q1-q0+1,height=r1-r0+1,owners=new Int8Array(width*height).fill(-1),ids=[key(x,y),key(x+1,y),key(x,y+1),key(x+1,y+1)],old=oldState(s);
+    const frozen=protectedPatch(x,y,s),idx=(q,r)=>(r-r0)*width+q-q0;
+    const set=(q,r,label)=>{const n=ids.indexOf(label);if(n<0)throw Error("Invalid legacy territory seam "+label);owners[idx(q,r)]=n;};
+    if(frozen){
+      for(let r=r0;r<=r1;r++)for(let q=q0;q<=q1;q++)set(q,r,legacyRegionId(q,r,old));
+    }else{
+      // Shared perimeter is fixed before the flood. Each label's perimeter
+      // segment connects to its own anchor; old-chart neighbors keep their
+      // exact previous edge assignments across the migration boundary.
+      const top=sharedCut(s.seed,x,y,x+1,y,q1-q0),bottom=sharedCut(s.seed,x,y+1,x+1,y+1,q1-q0);
+      const left=sharedCut(s.seed,x,y,x,y+1,r1-r0),right=sharedCut(s.seed,x+1,y,x+1,y+1,r1-r0);
+      for(let q=q0;q<=q1;q++){
+        set(q,r0,protectedPatch(x,y-1,s)?legacyRegionId(q,r0,old):ids[q-q0<=top?0:1]);
+        set(q,r1,protectedPatch(x,y+1,s)?legacyRegionId(q,r1,old):ids[q-q0<=bottom?2:3]);
+      }
+      for(let r=r0;r<=r1;r++){
+        set(q0,r,protectedPatch(x-1,y,s)?legacyRegionId(q0,r,old):ids[r-r0<=left?0:2]);
+        set(q1,r,protectedPatch(x+1,y,s)?legacyRegionId(q1,r,old):ids[r-r0<=right?1:3]);
+      }
+      const heap=queue(),rates=ids.map(id=>.73+.62*roll(s.seed,id,"growth-rate"));
+      const wind=ids.map(id=>hash(s.seed,id,"growth-direction")%6);
+      const grow=(q,r,owner,cost)=>{
+        for(let d=0;d<6;d++){
+          const [dq,dr]=dirs[d],a=q+dq,b=r+dr;
+          if(a<=q0||a>=q1||b<=r0||b>=r1)continue;
+          const i=idx(a,b);if(owners[i]>=0)continue;
+          // Coarse terrain resistance produces lobes and corridors; fine
+          // edge noise and directional preference make asymmetric branches.
+          const coarse=roll(s.seed,Math.floor(a/4),Math.floor(b/4),"growth-land");
+          const fine=roll(s.seed,a,b,ids[owner],"growth-fringe");
+          const direction=d===wind[owner]?.67:(d+3)%6===wind[owner]?1.30:1;
+          const step=(.48+coarse*1.12+fine*.62)*direction/rates[owner];
+          heap.push({q:a,r:b,i,owner,cost:cost+step});
+        }
+      };
+      for(let r=r0;r<=r1;r++)for(let q=q0;q<=q1;q++)if(q===q0||q===q1||r===r0||r===r1)grow(q,r,owners[idx(q,r)],0);
+      while(heap.size){const n=heap.pop();if(owners[n.i]>=0)continue;owners[n.i]=n.owner;grow(n.q,n.r,n.owner,n.cost);}
+    }
+    const out={q0,q1,r0,r1,width,height,owners,ids};
+    patchCache.set(ck,out);if(patchCache.size>384)patchCache.delete(patchCache.keys().next().value);return out;
+  }
+  function regionId(q,r,s){
+    if(!isGrowth(s))return legacyRegionId(q,r,s);
+    const x=patchIndex(q,s,"q"),y=patchIndex(r,s,"r"),p=growthPatch(x,y,s);
+    return p.ids[p.owners[(r-p.r0)*p.width+q-p.q0]];
+  }
+  function geometry(x,y,s){
+    if(!isGrowth(s)||protectedRegion(x,y,s))return legacyGeometry(x,y,isGrowth(s)?oldState(s):s);
+    const ck=layoutKey(s)+"|"+x+","+y;
+    if(territoryCache.has(ck))return territoryCache.get(ck);
+    const id=key(x,y),unique=new Map();
+    for(const [px,py] of [[x-1,y-1],[x,y-1],[x-1,y],[x,y]]){
+      const p=growthPatch(px,py,s),owner=p.ids.indexOf(id);
+      for(let r=p.r0;r<=p.r1;r++)for(let q=p.q0;q<=p.q1;q++)if(p.owners[(r-p.r0)*p.width+q-p.q0]===owner)unique.set(key(q,r),{q,r});
+    }
+    const cells=[...unique.values()].sort((a,b)=>a.q-b.q||a.r-b.r),center={q:bandBounds(x,s,"q").center,r:bandBounds(y,s,"r").center};
+    const qMin=Math.min(...cells.map(p=>p.q)),qMax=Math.max(...cells.map(p=>p.q)),rMin=Math.min(...cells.map(p=>p.r)),rMax=Math.max(...cells.map(p=>p.r));
+    const interior=cells.filter(p=>dirs.every(([dq,dr])=>unique.has(key(p.q+dq,p.r+dr))));
+    const out={bounds:{qMin,qMax,rMin,rMax,width:qMax-qMin+1,height:rMax-rMin+1,area:cells.length},center,cells,interior:interior.length>=3?interior:cells};
+    territoryCache.set(ck,out);if(territoryCache.size>384)territoryCache.delete(territoryCache.keys().next().value);return out;
+  }
   function regionCells(seed,id,s){
-    const [x,y]=parse(id);return geometry(x,y,s).rows.flatMap(row=>Array.from({length:row.max-row.min+1},(_,i)=>({q:row.min+i,r:row.r})));
+    const [x,y]=parse(id),g=geometry(x,y,s);
+    return g.cells?g.cells.slice():g.rows.flatMap(row=>Array.from({length:row.max-row.min+1},(_,i)=>({q:row.min+i,r:row.r})));
   }
   function migrateLayout(s){
-    if(s.worldLayout?.version===2&&Number.isSafeInteger(s.worldLayout.legacyRadius)&&Number.isSafeInteger(s.worldLayout.frozenRadius))return s.worldLayout;
-    const previous=s.worldLayout?.version===1?s.worldLayout:null;
+    if(s.worldLayout?.version===3&&Number.isSafeInteger(s.worldLayout.legacyRadius)&&s.worldLayout.legacyRadius>=0&&Number.isSafeInteger(s.worldLayout.frozenRadius)&&s.worldLayout.frozenRadius>=0)return s.worldLayout;
+    const previous=[1,2].includes(s.worldLayout?.version)?s.worldLayout:null;
     // Preserve all referenced old region IDs, not only the visible map.
-    let fixed=0;
+    let fixed=Math.max(0,previous?.legacyRadius||0,previous?.frozenRadius||0);
     const include=(id)=>{if(typeof id!=="string")return;const m=/^(?:town:|dungeon:|boss:)?(-?\d+),(-?\d+)(?::[01])?$/.exec(id);if(m)fixed=Math.max(fixed,Math.abs(Number(m[1])),Math.abs(Number(m[2])));};
-    const coord=(q,r)=>{if(Number.isSafeInteger(q)&&Number.isSafeInteger(r))include(previous?rectangularId(q,r,s):key(Math.floor((q+6)/S),Math.floor((r+6)/S)));};
+    const coord=(q,r)=>{if(Number.isSafeInteger(q)&&Number.isSafeInteger(r))include(previous?legacyRegionId(q,r,s):key(Math.floor((q+6)/S),Math.floor((r+6)/S)));};
     for(const k of Object.keys(s.known||{})){if(s.known[k])coord(...parse(k));}
     coord(s.pos?.q,s.pos?.r);
     for(const map of [s.boards,s.bossKills,s.bossPatrols,s.conquered,s.legacyDungeons])for(const id of Object.keys(map||{}))include(id);
     for(const q of Object.values(s.quests||{})){include(q.region);include(q.town);}
     for(const id of [s.lastTown,s.run?.id,s.battle?.info?.id,s.battle?.info?.region,s.battleResult?.view?.region,s.battleResult?.view?.run?.id,...(s.idle?.queue||[])])include(id);
-    s.worldLayout={version:2,legacyRadius:previous?previous.legacyRadius:fixed,frozenRadius:Math.max(fixed,previous?.legacyRadius||0)};return s.worldLayout;
+    s.worldLayout={version:3,legacyRadius:previous?previous.legacyRadius:fixed,frozenRadius:fixed,previousVersion:previous?.version||1,previousFrozenRadius:previous?.frozenRadius||0};return s.worldLayout;
   }
   function region(seed,id,s){
+    const ck=seed+"|"+layoutKey(s)+"|"+id;if(regionCache.has(ck))return regionCache.get(ck);
     const [x,y]=parse(id),qBand=bandBounds(x,s,"q"),rBand=bandBounds(y,s,"r"),center={q:qBand.center,r:rBand.center},ring=dist({q:0,r:0},{q:x,r:y}),tier=ring+1,min=1+ring*4,max=min+3;
-    const {bounds}=geometry(x,y,s);
-    const patrolRadius=Math.max(5,Math.floor((Math.max(bounds.width,bounds.height)-1)/2)-1);
+    const g=geometry(x,y,s),{bounds}=g,grown=!!g.cells;
+    const patrolRadius=grown?Math.max(...g.cells.map(p=>dist(center,p))):Math.max(5,Math.floor((Math.max(bounds.width,bounds.height)-1)/2)-1);
     const biome=ring===0?C.biomes[0]:pick(C.biomes,seed,id,"biome");
     const spanQ=(qBand.width-5)/2,spanR=(rBand.width-5)/2;
     const shift=(tag)=>{
+      if(grown)return {...pick(g.interior,seed,id,tag,"territory-poi")};
       const pos={q:center.q+(hash(seed,id,tag,"q")%(2*spanQ+1))-spanQ,r:center.r+(hash(seed,id,tag,"r")%(2*spanR+1))-spanR};
       if(regionId(pos.q,pos.r,s)===id)return pos;
       const row=geometry(x,y,s).rows[pos.r-rBand.min];return {q:Math.max(row.min+1,Math.min(row.max-1,pos.q)),r:pos.r};
     };
     const townPos=ring===0?{q:0,r:0}:shift("town"),dunPos=ring===0?{q:3,r:0}:shift("dungeon");
-    if(key(townPos.q,townPos.r)===key(dunPos.q,dunPos.r))dunPos.q+=regionId(dunPos.q+1,dunPos.r,s)===id?1:-1;
+    if(key(townPos.q,townPos.r)===key(dunPos.q,dunPos.r)){if(grown)Object.assign(dunPos,pick(g.interior.filter(p=>key(p.q,p.r)!==key(townPos.q,townPos.r)),seed,id,"dungeon-distinct"));else dunPos.q+=regionId(dunPos.q+1,dunPos.r,s)===id?1:-1;}
     const town={kind:"town",id:"town:"+id,...townPos,region:id,tier,name:ring===0?"Alderwatch":pick(biome.towns,seed,id,"town-name")+" "+(ring>1?roman(ring):"")};
     const dungeons=[];
     for(let i=0;i<2;i++){
       let pos=i===0?{...dunPos}:shift("dungeon2");
-      while([town,...dungeons].some(p=>p.q===pos.q&&p.r===pos.r)||(ring===0&&i>0&&[[1,0],[2,0],[0,1],[-1,1],[0,-1],[-1,0]].some(([q,r])=>q===pos.q&&r===pos.r))){const row=geometry(x,y,s).rows[pos.r-rBand.min];pos.q=pos.q>=row.max-1?row.min+1:pos.q+1;}
+      while([town,...dungeons].some(p=>p.q===pos.q&&p.r===pos.r)||(ring===0&&i>0&&[[1,0],[2,0],[0,1],[-1,1],[0,-1],[-1,0]].some(([q,r])=>q===pos.q&&r===pos.r))){if(grown){const used=new Set([town,...dungeons].map(p=>key(p.q,p.r)));pos={...pick(g.interior.filter(p=>!used.has(key(p.q,p.r))),seed,id,i,"distinct-poi")};}else{const row=g.rows[pos.r-rBand.min];pos.q=pos.q>=row.max-1?row.min+1:pos.q+1;}}
       const difficulty=ring===0&&i===0?0:hash(seed,id,i,"difficulty")%3;
       const floors=ring===0&&i===0?2:2+hash(seed,id,i,"length")%5;
       dungeons.push({kind:"dungeon",id:"dungeon:"+id+":"+i,...pos,region:id,name:ring===0&&i===0?"Rootvault":pick(biome.dungeons,seed,id,i,"name")+" · "+(i+1),level:ring===0&&i===0?2:min+hash(seed,id,i,"level")%4,difficulty,floors,tier});
     }
-    return {id,center,bounds,patrolRadius,ring,tier,min,max,biome,town,dungeons,name:biome.name+" "+(ring===0?"Reach":roman(ring)+" · "+id)};
+    const out={id,center,bounds,patrolRadius,ring,tier,min,max,biome,town,dungeons,name:biome.name+" "+(ring===0?"Reach":roman(ring)+" · "+id)};regionCache.set(ck,out);if(regionCache.size>768)regionCache.delete(regionCache.keys().next().value);return out;
   }
   // The world advances with exploration, never with a real-time waiting gate.
   const clockRules={startMinutes:480,minutesPerStep:30,nightStart:1200,nightEnd:360,nightStrength:1.12};
@@ -140,7 +238,8 @@
   // player destination was reserved; other regions can catch up lazily.
   const bossCache=new Map();
   function bossCells(s,reg){
-    return range(reg.center,reg.patrolRadius).filter(p=>regionId(p.q,p.r,s)===reg.id&&(reg.ring>0||dist(reg.center,p)>=4)&&!at(s.seed,p.q,p.r,s).poi);
+    const [x,y]=parse(reg.id),cells=isGrowth(s)&&!protectedRegion(x,y,s)?regionCells(s.seed,reg.id,s):range(reg.center,reg.patrolRadius);
+    return cells.filter(p=>regionId(p.q,p.r,s)===reg.id&&(reg.ring>0||dist(reg.center,p)>=4)&&!at(s.seed,p.q,p.r,s).poi);
   }
   function bossStep(s,reg,state,n,reserved=[]){
     const here={q:state.q,r:state.r},blocked=p=>reserved.some(x=>x.q===p.q&&x.r===p.r);
@@ -152,7 +251,7 @@
     if(s.bossKills[id])return null;
     const reg=region(s.seed,id,s),legacy=reg.dungeons.map(d=>s.legacyDungeons?.[d.id]?"1":"0").join(""),saved=s.bossPatrols?.[id];
     const anchor=saved&&Number.isInteger(saved.moves)&&saved.moves<=s.moves&&Number.isInteger(saved.q)&&Number.isInteger(saved.r)&&regionId(saved.q,saved.r,s)===id?saved:null;
-    const cacheKey=s.seed+"|"+s.worldLayout?.version+"|"+frozenRadius(s)+"|"+legacyRadius(s)+"|"+id+"|"+legacy+"|"+(anchor?anchor.q+","+anchor.r+"@"+anchor.moves:"origin");
+    const cacheKey=layoutKey(s)+"|"+id+"|"+legacy+"|"+(anchor?anchor.q+","+anchor.r+"@"+anchor.moves:"origin");
     let state=bossCache.get(cacheKey);
     if(!state||state.moves>s.moves){const pos=anchor||pick(bossCells(s,reg),s.seed,id,"boss-start");state={q:pos.q,r:pos.r,moves:anchor?.moves||0};}
     for(let n=state.moves+1;n<=s.moves;n++)state=bossStep(s,reg,state,n);

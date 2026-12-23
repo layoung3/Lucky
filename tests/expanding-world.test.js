@@ -38,5 +38,34 @@ test("irregular territories are connected, gap-free, deterministic and have actu
  const s=make();assert.ok(["2,2","3,1","4,-2"].some(id=>{const b=W.region(s.seed,id,s).bounds;return b.area<b.width*b.height;}));
 });
 test("review-version rectangular saves retain explored geometry when irregular regions are introduced",()=>{
- const s=make();s.worldLayout={version:1,legacyRadius:0};s.pos={q:45,r:25};W.reveal(s);const t=W.region(s.seed,W.regionId(s.pos.q,s.pos.r,s),s).town;s.lastTown=t.id;const old=Object.keys(s.known).map(k=>W.at(s.seed,...W.parse(k),s));const z=G.deserialize(G.serialize(s),0);assert.equal(z.worldLayout.version,2);assert.equal(z.worldLayout.legacyRadius,0);assert.deepEqual(W.town(s.seed,t.id,z),t);for(const cell of old)assert.deepEqual(W.at(s.seed,cell.q,cell.r,z),cell);
+ const s=make();s.worldLayout={version:1,legacyRadius:0};s.pos={q:45,r:25};W.reveal(s);const t=W.region(s.seed,W.regionId(s.pos.q,s.pos.r,s),s).town;s.lastTown=t.id;const old=Object.keys(s.known).map(k=>W.at(s.seed,...W.parse(k),s));const z=G.deserialize(G.serialize(s),0);assert.equal(z.worldLayout.version,3);assert.equal(z.worldLayout.legacyRadius,0);assert.deepEqual(W.town(s.seed,t.id,z),t);for(const cell of old)assert.deepEqual(W.at(s.seed,cell.q,cell.r,z),cell);
+});
+
+test("seeded growth produces random areas, dimensions and territories with noncontiguous scanlines",()=>{
+ const sizes=new Set(),shapes=new Set();let branches=0;const early=[],late=[];
+ for(let seed=0;seed<24;seed++){
+  const s=G.fresh(seed,0);for(const id of ["2,2","3,1","-3,4","8,8","20,20"]){
+   const cells=W.regionCells(seed,id,s),r=W.region(seed,id,s),rows=new Map(),cols=new Map();
+   for(const p of cells){if(!rows.has(p.r))rows.set(p.r,[]);rows.get(p.r).push(p.q);if(!cols.has(p.q))cols.set(p.q,[]);cols.get(p.q).push(p.r);}
+   const gaps=list=>list.sort((a,b)=>a-b).some((x,i)=>i>0&&x-list[i-1]>1);
+   if([...rows.values(),...cols.values()].some(gaps))branches++;
+   if(id==="2,2"){sizes.add(r.bounds.area);shapes.add(r.bounds.width+"x"+r.bounds.height);early.push(r.bounds.area);}
+   if(id==="20,20")late.push(r.bounds.area);
+  }
+ }
+ assert.ok(sizes.size>=15);assert.ok(shapes.size>=8);assert.ok(branches>=12);
+ assert.ok(late.reduce((a,b)=>a+b,0)>2*early.reduce((a,b)=>a+b,0));
+});
+test("growth territory assignment is independent of traversal order and patch cache eviction",()=>{
+ const s=G.fresh(778,0),points=W.range({q:47,r:43},17);
+ const first=points.map(p=>W.regionId(p.q,p.r,s));for(let i=0;i<410;i++)W.regionId(i*36+300,-900,s);
+ const back=points.slice().reverse().map(p=>W.regionId(p.q,p.r,s)).reverse();assert.deepEqual(first,back);
+ for(const p of points){const id=W.regionId(p.q,p.r,s);assert.ok(W.regionCells(s.seed,id,s).some(v=>v.q===p.q&&v.r===p.r));}
+});
+test("v2 irregular saves preserve entire referenced territories, POIs and saved patrols",()=>{
+ const s=make();s.worldLayout={version:2,legacyRadius:0,frozenRadius:0};s.pos={q:41,r:39};W.reveal(s);
+ const id=W.regionId(s.pos.q,s.pos.r,s),reg=W.region(s.seed,id,s),boss=W.boss(s,id);s.lastTown=reg.town.id;s.conquered[reg.dungeons[0].id]=1;s.bossPatrols[id]={q:boss.q,r:boss.r,moves:s.moves};
+ const cells=W.regionCells(s.seed,id,s),old=Object.keys(s.known).map(k=>W.at(s.seed,...W.parse(k),s));const loaded=G.deserialize(G.serialize(s),0);
+ assert.equal(loaded.worldLayout.version,3);assert.deepEqual(W.region(s.seed,id,loaded),reg);assert.deepEqual(W.regionCells(s.seed,id,loaded),cells);assert.deepEqual(W.boss(loaded,id),boss);
+ for(const t of old)assert.deepEqual(W.at(s.seed,t.q,t.r,loaded),t);
 });
