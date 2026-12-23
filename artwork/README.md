@@ -18,3 +18,7 @@ As of v0.6: 23 illustrated character portraits, three larger character showcases
 As of v0.6.1: 16 local SVG enemy illustrations (twelve regional species, four bosses) and four new SVG battle backgrounds. The manifest maps enemy names and biome bosses to stable files. `battleScenery` maps biome IDs and the dungeon scene; `src/art.js` provides fallback artwork. Creature files are layered vector illustrations, not full painted or rigged sprites. Keep portrait fallback handling for characters and enemies without a registered asset.
 
 As of v0.8: original heraldic region crests for all four biomes, atlas compass and Echo Attunement crystal are registered under manifest.ui and used by the real atlas/town/Crew views. They are scalable vector interface artwork; the individually illustrated character portrait count remains 23.
+
+## v0.9 concept art pass
+
+Four text-free painted landscape WebPs replace the battle scenery for the Highlands, Barrens, Marsh and ancient dungeon. Reina's additional wide showcase and a camp scene are clean crops from the approved concept illustrations. Three material texture swatches complement the procedural map; the tile grid and live markers are still real interactive content. Original framed SVG UI icons support currencies, loot, services and combat skills. The prior SVG landscapes remain in the repository. No entire UI mockup is used as a game screen.

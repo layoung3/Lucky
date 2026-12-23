@@ -80,7 +80,7 @@
     const asset=L.assetManifest?.characters?.[h.id]?.splash;
     if(!asset)return portrait(h);
     const escape=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    return `<span class="hero-showcase portrait-svg" role="img" aria-label="${escape(h.name)}"><span class="showcase-fallback">${portrait(h)}</span><img class="portrait-image showcase-image" src="${escape(asset)}" alt="" draggable="false"></span>`;
+    return `<span class="hero-showcase portrait-svg ${L.assetManifest.characters[h.id].showcaseAspect==="wide"?"wide-showcase":""}" role="img" aria-label="${escape(h.name)}"><span class="showcase-fallback">${portrait(h)}</span><img class="portrait-image showcase-image" src="${escape(asset)}" alt="" draggable="false"></span>`;
   }
   function vectorEnemy(e,accent){
     accent=L.content.typeColors[e.element]||accent;
@@ -105,5 +105,17 @@
   function landscape(r){
     return `<svg viewBox="0 0 800 260" preserveAspectRatio="xMidYMid slice" class="landscape" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0c1826"/><stop offset="1" stop-color="${r.accent}" stop-opacity=".36"/></linearGradient></defs><rect width="800" height="260" fill="url(#sky)"/><circle cx="635" cy="58" r="42" fill="${r.accent}" opacity=".22"/><circle cx="635" cy="58" r="58" fill="none" stroke="${r.accent}" opacity=".2"/><path d="M0 187L95 95L160 147L240 56L328 164L400 108L478 161L570 86L660 154L740 81L800 140V260H0Z" fill="#172a36" opacity=".8"/><path d="M0 217L87 158L169 215L250 140L352 213L460 152L535 204L638 136L724 209L800 170V260H0Z" fill="#14212d"/><path d="M0 238Q160 198 320 238T640 231T800 224V260H0Z" fill="#0c1621"/><g fill="${r.accent}" opacity=".43"><circle cx="117" cy="40" r="2"/><circle cx="212" cy="65" r="1.6"/><circle cx="390" cy="36" r="2"/><circle cx="518" cy="61" r="1.5"/><circle cx="713" cy="36" r="2"/></g><g stroke="${r.accent}" opacity=".12" fill="none"><path d="M40 250V120H74V250M48 155H66M702 250V95H731V250M710 125H723"/><path d="M320 238L480 238L530 260H270Z"/></g></svg>`;
   }
-  L.art={portrait,showcase,enemy,enemyAsset,landscape,battleLandscape};
+  function uiIcon(key,fallback="✦"){
+    const asset=L.assetManifest?.ui?.icons?.[key];
+    return asset?`<span class="ui-art" aria-hidden="true"><span class="ui-glyph">${fallback}</span><img class="portrait-image ui-art-image" src="${asset}" alt="" draggable="false"></span>`:fallback;
+  }
+  function skillArt(effect,fallback="✧"){
+    const kind={hit:"attack",pierce:"attack",double:"attack",execute:"attack",sacrifice:"attack",vengeance:"attack",riposte:"guard",taunt:"guard",ward:"guard",fortify:"guard",intercept:"guard",heal:"heal",healAll:"heal",revive:"heal",regen:"heal",regenAll:"heal",triage:"heal",purge:"heal",cleanse:"heal",drain:"heal",transfusion:"heal",stun:"control",expose:"control",markAll:"control",delayAll:"control",slow:"frost",haste:"speed",hasteAll:"speed",accelerate:"speed",aoe:"aoe",rendAll:"aoe",burn:"ember",poison:"poison",buffAll:"buff",rally:"buff",charge:"fate",weaken:"control"}[effect]||"fate";
+    return uiIcon(kind,fallback);
+  }
+  function campLandscape(r){
+    const asset=L.assetManifest?.scenery?.camp;if(!asset)return landscape(r);
+    return `<div class="landscape scenic-landscape camp-landscape" aria-hidden="true">${landscape(r)}<img class="portrait-image scenery-image" src="${asset}" alt="" draggable="false"></div>`;
+  }
+  L.art={portrait,showcase,enemy,enemyAsset,landscape,battleLandscape,uiIcon,skillArt,campLandscape};
 })(globalThis.Lucky ||= {});

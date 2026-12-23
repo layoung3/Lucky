@@ -5,7 +5,9 @@
       "portrait": "artwork/characters/portraits/vanguard-iron.webp"
     },
     "duelist-ember": {
-      "portrait": "artwork/characters/portraits/duelist-ember.webp"
+      "portrait": "artwork/characters/portraits/duelist-ember.webp",
+      "splash": "artwork/characters/splash/duelist-ember.webp",
+      "showcaseAspect": "wide"
     },
     "medic-tide": {
       "portrait": "artwork/characters/portraits/medic-tide.webp"
@@ -82,7 +84,8 @@
   },
   "scenery": {
     "alderwatch": "artwork/backgrounds/towns/alderwatch-skyline.webp",
-    "copperwood": "artwork/backgrounds/biomes/copperwood-meadow.webp"
+    "copperwood": "artwork/backgrounds/biomes/copperwood-meadow.webp",
+    "camp": "artwork/backgrounds/camp/wayfarer-camp.webp"
   },
   "enemies": {
     "Briar Hound": "artwork/enemies/briar-hound.svg",
@@ -110,10 +113,10 @@
   },
   "battleScenery": {
     "wood": "artwork/backgrounds/biomes/copperwood-meadow.webp",
-    "stone": "artwork/backgrounds/battle/stone.svg",
-    "ash": "artwork/backgrounds/battle/ash.svg",
-    "mist": "artwork/backgrounds/battle/mist.svg",
-    "dungeon": "artwork/backgrounds/battle/dungeon.svg"
+    "stone": "artwork/backgrounds/biomes/iron-highlands.webp",
+    "ash": "artwork/backgrounds/biomes/cinder-barrens.webp",
+    "mist": "artwork/backgrounds/biomes/astral-marsh.webp",
+    "dungeon": "artwork/backgrounds/battle/ancient-temple.webp"
   },
   "ui": {
     "regions": {
@@ -123,6 +126,41 @@
       "mist": "artwork/ui/region-mist.svg"
     },
     "compass": "artwork/ui/atlas-compass.svg",
-    "echo": "artwork/ui/echo-attunement.svg"
+    "echo": "artwork/ui/echo-attunement.svg",
+    "icons": {
+      "gold": "artwork/ui/icons/gold.svg",
+      "fate": "artwork/ui/icons/fate.svg",
+      "dust": "artwork/ui/icons/dust.svg",
+      "xpBank": "artwork/ui/icons/xpBank.svg",
+      "wood": "artwork/ui/icons/wood.svg",
+      "ore": "artwork/ui/icons/ore.svg",
+      "ember": "artwork/ui/icons/ember.svg",
+      "crystal": "artwork/ui/icons/crystal.svg",
+      "attack": "artwork/ui/icons/attack.svg",
+      "guard": "artwork/ui/icons/guard.svg",
+      "heal": "artwork/ui/icons/heal.svg",
+      "control": "artwork/ui/icons/control.svg",
+      "speed": "artwork/ui/icons/speed.svg",
+      "aoe": "artwork/ui/icons/aoe.svg",
+      "frost": "artwork/ui/icons/frost.svg",
+      "poison": "artwork/ui/icons/poison.svg",
+      "buff": "artwork/ui/icons/buff.svg",
+      "potion": "artwork/ui/icons/potion.svg",
+      "armor": "artwork/ui/icons/armor.svg",
+      "charm": "artwork/ui/icons/charm.svg",
+      "quest": "artwork/ui/icons/quest.svg",
+      "inn": "artwork/ui/icons/inn.svg",
+      "forge": "artwork/ui/icons/forge.svg",
+      "trade": "artwork/ui/icons/trade.svg",
+      "formation": "artwork/ui/icons/formation.svg",
+      "map": "artwork/ui/icons/map.svg",
+      "idle": "artwork/ui/icons/idle.svg",
+      "victory": "artwork/ui/icons/victory.svg"
+    }
+  },
+  "terrainTextures": {
+    "stone": "artwork/backgrounds/terrain/stone.webp",
+    "ash": "artwork/backgrounds/terrain/ash.webp",
+    "mist": "artwork/backgrounds/terrain/mist.webp"
   }
 };

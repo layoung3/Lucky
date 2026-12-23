@@ -1,7 +1,7 @@
 (function installCartography(L){
   // Shared SVG symbols keep the actual procedural map lightweight and accessible.
   // No external SVG fragments or network resources are required.
-  function defs(){return `<defs>
+  function defs(){const patterns=Object.entries(L.assetManifest?.terrainTextures||{}).map(([id,path])=>`<pattern id="paint-${id}" width="67" height="67" patternUnits="userSpaceOnUse"><image href="${path}" width="67" height="67" preserveAspectRatio="xMidYMid slice"/></pattern>`).join("");return `<defs>${patterns}<pattern id="paint-wood" width="23" height="23" patternUnits="userSpaceOnUse"><path d="M2 7l3-3 3 3M15 19l2-5 2 5M10 11l1-3" stroke="#d0d59b" fill="none" opacity=".45" stroke-width=".7"/><circle cx="19" cy="4" r="1.2" fill="#203f42" opacity=".55"/></pattern>
     <linearGradient id="terrain-light" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#fff3a5" stop-opacity=".19"/><stop offset=".55" stop-color="#d8e2bf" stop-opacity=".015"/><stop offset="1" stop-color="#071826" stop-opacity=".35"/></linearGradient>
     <radialGradient id="map-fog"><stop stop-color="#7889a5" stop-opacity=".16"/><stop offset="1" stop-color="#141c32" stop-opacity="0"/></radialGradient>
     <linearGradient id="tile-tree" x1="0" x2="1" y1="0" y2=".6"><stop stop-color="#8da978"/><stop offset=".42" stop-color="#4b755b"/><stop offset="1" stop-color="#203d42"/></linearGradient>
