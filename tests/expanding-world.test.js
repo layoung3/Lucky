@@ -4,7 +4,7 @@ require("../src/content.js");require("../src/world.js");require("../src/combat.j
 const {world:W,game:G,combat:B,content:C,art:A,cartography:D,assetManifest:M}=globalThis.Lucky;
 const make=()=>{const s=G.fresh(12,0);G.chooseStarter(s,C.starters[1]);return s;};
 test("expanding region bands form a gap-free signed grid and preserve the tutorial",()=>{
- const s=make();assert.deepEqual(W.region(s.seed,"0,0",s).bounds,{qMin:-6,qMax:6,rMin:-6,rMax:6,width:13,height:13,area:169});assert.equal(W.at(s.seed,3,0,s).poi.name,"Rootvault");
+ const s=make();s.worldLayout={version:1,legacyRadius:0};assert.deepEqual(W.region(s.seed,"0,0",s).bounds,{qMin:-6,qMax:6,rMin:-6,rMax:6,width:13,height:13,area:169});assert.equal(W.at(s.seed,3,0,s).poi.name,"Rootvault");
  for(const axis of ["q","r"])for(let i=-70;i<70;i++){const a=W.bandBounds(i,s,axis),b=W.bandBounds(i+1,s,axis);assert.equal(a.max+1,b.min);assert.ok(a.width>=13&&a.width<=35);for(const p of [a.min,a.center,a.max])assert.equal(W.regionId(axis==="q"?p:0,axis==="r"?p:0,s),axis==="q"?i+",0":"0,"+i);}
  assert.ok(W.region(s.seed,"7,7",s).bounds.area>W.region(s.seed,"1,1",s).bounds.area);assert.notEqual(W.region(s.seed,"2,2",s).bounds.width,W.region(s.seed,"2,2",s).bounds.height);
  assert.equal(W.region(s.seed,"1,0",s).min,5);assert.equal(W.region(s.seed,"2,0",s).min,9);
@@ -21,9 +21,22 @@ test("legacy geometry migration preserves referenced towns, quests, dungeons, pa
  assert.ok(W.region(s.seed,"5,0",restored).bounds.width>13);assert.deepEqual(G.deserialize(G.serialize(restored),0).worldLayout,restored.worldLayout);
 });
 test("region borders and atlas zoom follow the save-specific geometry",()=>{
- const s=make(),r=W.region(s.seed,"1,0",s),q=r.bounds.qMax,other=q+1;s.known[W.key(q,0)]=true;s.known[W.key(other,0)]=true;
+ const s=make();s.worldLayout={version:1,legacyRadius:0};const r=W.region(s.seed,"1,0",s),q=r.bounds.qMax,other=q+1;s.known[W.key(q,0)]=true;s.known[W.key(other,0)]=true;
  assert.equal(W.regionId(q,0,s),"1,0");assert.equal(W.regionId(other,0,s),"2,0");assert.ok(D.regionEdges(s,W.view(s,q,0),0,0,23).includes("region-boundary"));assert.equal(D.zoomStep(5,-1),3);assert.equal(D.zoomStep(3,-1),3);
 });
 test("painted landscapes, camp, wide showcase and icon registry have local paths",()=>{
  for(const id of ["stone","ash","mist","dungeon"])assert.ok(M.battleScenery[id].endsWith(".webp"));assert.ok(A.campLandscape(C.B.wood).includes("wayfarer-camp.webp"));assert.ok(A.showcase(C.H["duelist-ember"]).includes("wide-showcase"));assert.ok(A.skillArt("heal").includes("/icons/heal.svg"));assert.ok(A.uiIcon("gold").includes("/icons/gold.svg"));assert.ok(D.defs().includes("paint-mist"));assert.equal(Object.keys(M.characters).length,23);
+});
+
+test("irregular territories are connected, gap-free, deterministic and have actual area",()=>{
+ for(let seed=0;seed<12;seed++){const s=G.fresh(seed,0);for(const id of ["1,0","-1,0","0,1","2,2","-3,4","8,-6","20,20"]){
+  const cells=W.regionCells(seed,id,s),keys=new Set(cells.map(p=>W.key(p.q,p.r))),seen=new Set(),queue=[cells[0]];
+  for(let i=0;i<queue.length;i++){const p=queue[i],k=W.key(p.q,p.r);if(seen.has(k))continue;seen.add(k);assert.equal(W.regionId(p.q,p.r,s),id);for(const [dq,dr] of W.dirs){const q={q:p.q+dq,r:p.r+dr},k2=W.key(q.q,q.r);if(keys.has(k2)&&!seen.has(k2))queue.push(q);}}
+  const reg=W.region(seed,id,s);assert.equal(seen.size,cells.length);assert.equal(reg.bounds.area,cells.length);assert.ok(reg.bounds.area<=reg.bounds.width*reg.bounds.height);
+  for(let q=reg.bounds.qMin;q<=reg.bounds.qMax;q++)for(let r=reg.bounds.rMin;r<=reg.bounds.rMax;r++)assert.equal(keys.has(W.key(q,r)),W.regionId(q,r,s)===id);
+ }}
+ const s=make();assert.ok(["2,2","3,1","4,-2"].some(id=>{const b=W.region(s.seed,id,s).bounds;return b.area<b.width*b.height;}));
+});
+test("review-version rectangular saves retain explored geometry when irregular regions are introduced",()=>{
+ const s=make();s.worldLayout={version:1,legacyRadius:0};s.pos={q:45,r:25};W.reveal(s);const t=W.region(s.seed,W.regionId(s.pos.q,s.pos.r,s),s).town;s.lastTown=t.id;const old=Object.keys(s.known).map(k=>W.at(s.seed,...W.parse(k),s));const z=G.deserialize(G.serialize(s),0);assert.equal(z.worldLayout.version,2);assert.equal(z.worldLayout.legacyRadius,0);assert.deepEqual(W.town(s.seed,t.id,z),t);for(const cell of old)assert.deepEqual(W.at(s.seed,cell.q,cell.r,z),cell);
 });

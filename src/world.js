@@ -33,34 +33,78 @@
     while(lo<hi){const mid=Math.floor((lo+hi)/2);if(target<=bandBounds(mid,s,axis).max)hi=mid;else lo=mid+1;}
     return coord<0?-lo:lo;
   }
-  const regionId=(q,r,s)=>key(axisIndex(q,s,"q"),axisIndex(r,s,"r"));
+  const rectangularId=(q,r,s)=>key(axisIndex(q,s,"q"),axisIndex(r,s,"r"));
+  const frozenRadius=s=>Math.max(0,s?.worldLayout?.frozenRadius??legacyRadius(s));
+  function boundaryOffset(index,y,r,s){
+    // Boundary between columns index and index+1, shared by both regions.
+    // Freeze borders of any protected rectangle and of the tutorial.
+    const fixed=frozenRadius(s);
+    if(Math.abs(y)<=fixed&&(Math.abs(index)<=fixed||Math.abs(index+1)<=fixed))return 0;
+    const seed=s?.seed??0,band=bandBounds(y,s,"r"),length=band.width-1;
+    const amp=Math.min(6,Math.floor(Math.min(bandWidth(index,s),bandWidth(index+1,s))/3));
+    const t=(r-band.min)/Math.max(1,length),phase=roll(seed,index,y,"outline-phase")*Math.PI*2;
+    // Smooth lobes and tapered ends avoid disconnected slivers at band seams.
+    return Math.round(amp*Math.sin(Math.PI*t)*(0.65*Math.sin(2*Math.PI*t+phase)+0.35*Math.sin(Math.PI*t+phase)));
+  }
+  function rowBounds(x,y,r,s){
+    const base=bandBounds(x,s,"q");
+    return {min:base.min+boundaryOffset(x-1,y,r,s),max:base.max+boundaryOffset(x,y,r,s)};
+  }
+  function regionId(q,r,s){
+    const y=axisIndex(r,s,"r");let x=axisIndex(q,s,"q");
+    if(s?.worldLayout?.version!==2)return key(x,y);
+    const b=rowBounds(x,y,r,s);
+    if(q<b.min)x--;else if(q>b.max)x++;
+    return key(x,y);
+  }
+  const geometryCache=new Map();
+  function geometry(x,y,s){
+    const qBand=bandBounds(x,s,"q"),rBand=bandBounds(y,s,"r"),cacheKey=[s?.seed??0,s?.worldLayout?.version||0,legacyRadius(s),frozenRadius(s),x,y].join("|");
+    if(geometryCache.has(cacheKey))return geometryCache.get(cacheKey);
+    let qMin=Infinity,qMax=-Infinity,area=0;const rows=[];
+    for(let r=rBand.min;r<=rBand.max;r++){
+      const b=s?.worldLayout?.version===2?rowBounds(x,y,r,s):{min:qBand.min,max:qBand.max};
+      rows.push({r,...b});qMin=Math.min(qMin,b.min);qMax=Math.max(qMax,b.max);area+=b.max-b.min+1;
+    }
+    const bounds={qMin,qMax,rMin:rBand.min,rMax:rBand.max,width:qMax-qMin+1,height:rBand.width,area};
+    const out={bounds,rows,center:{q:qBand.center,r:rBand.center}};
+    geometryCache.set(cacheKey,out);if(geometryCache.size>512)geometryCache.delete(geometryCache.keys().next().value);return out;
+  }
+  function regionCells(seed,id,s){
+    const [x,y]=parse(id);return geometry(x,y,s).rows.flatMap(row=>Array.from({length:row.max-row.min+1},(_,i)=>({q:row.min+i,r:row.r})));
+  }
   function migrateLayout(s){
-    if(s.worldLayout?.version===1&&Number.isSafeInteger(s.worldLayout.legacyRadius)&&s.worldLayout.legacyRadius>=0)return s.worldLayout;
+    if(s.worldLayout?.version===2&&Number.isSafeInteger(s.worldLayout.legacyRadius)&&Number.isSafeInteger(s.worldLayout.frozenRadius))return s.worldLayout;
+    const previous=s.worldLayout?.version===1?s.worldLayout:null;
     // Preserve all referenced old region IDs, not only the visible map.
     let fixed=0;
     const include=(id)=>{if(typeof id!=="string")return;const m=/^(?:town:|dungeon:|boss:)?(-?\d+),(-?\d+)(?::[01])?$/.exec(id);if(m)fixed=Math.max(fixed,Math.abs(Number(m[1])),Math.abs(Number(m[2])));};
-    const coord=(q,r)=>{if(Number.isSafeInteger(q)&&Number.isSafeInteger(r))include(key(Math.floor((q+6)/S),Math.floor((r+6)/S)));};
+    const coord=(q,r)=>{if(Number.isSafeInteger(q)&&Number.isSafeInteger(r))include(previous?rectangularId(q,r,s):key(Math.floor((q+6)/S),Math.floor((r+6)/S)));};
     for(const k of Object.keys(s.known||{})){if(s.known[k])coord(...parse(k));}
     coord(s.pos?.q,s.pos?.r);
     for(const map of [s.boards,s.bossKills,s.bossPatrols,s.conquered,s.legacyDungeons])for(const id of Object.keys(map||{}))include(id);
     for(const q of Object.values(s.quests||{})){include(q.region);include(q.town);}
     for(const id of [s.lastTown,s.run?.id,s.battle?.info?.id,s.battle?.info?.region,s.battleResult?.view?.region,s.battleResult?.view?.run?.id,...(s.idle?.queue||[])])include(id);
-    s.worldLayout={version:1,legacyRadius:fixed};return s.worldLayout;
+    s.worldLayout={version:2,legacyRadius:previous?previous.legacyRadius:fixed,frozenRadius:Math.max(fixed,previous?.legacyRadius||0)};return s.worldLayout;
   }
   function region(seed,id,s){
     const [x,y]=parse(id),qBand=bandBounds(x,s,"q"),rBand=bandBounds(y,s,"r"),center={q:qBand.center,r:rBand.center},ring=dist({q:0,r:0},{q:x,r:y}),tier=ring+1,min=1+ring*4,max=min+3;
-    const bounds={qMin:qBand.min,qMax:qBand.max,rMin:rBand.min,rMax:rBand.max,width:qBand.width,height:rBand.width,area:qBand.width*rBand.width};
+    const {bounds}=geometry(x,y,s);
     const patrolRadius=Math.max(5,Math.floor((Math.max(bounds.width,bounds.height)-1)/2)-1);
     const biome=ring===0?C.biomes[0]:pick(C.biomes,seed,id,"biome");
-    const spanQ=(bounds.width-5)/2,spanR=(bounds.height-5)/2;
-    const shift=(tag)=>({q:center.q+(hash(seed,id,tag,"q")%(2*spanQ+1))-spanQ,r:center.r+(hash(seed,id,tag,"r")%(2*spanR+1))-spanR});
+    const spanQ=(qBand.width-5)/2,spanR=(rBand.width-5)/2;
+    const shift=(tag)=>{
+      const pos={q:center.q+(hash(seed,id,tag,"q")%(2*spanQ+1))-spanQ,r:center.r+(hash(seed,id,tag,"r")%(2*spanR+1))-spanR};
+      if(regionId(pos.q,pos.r,s)===id)return pos;
+      const row=geometry(x,y,s).rows[pos.r-rBand.min];return {q:Math.max(row.min+1,Math.min(row.max-1,pos.q)),r:pos.r};
+    };
     const townPos=ring===0?{q:0,r:0}:shift("town"),dunPos=ring===0?{q:3,r:0}:shift("dungeon");
-    if(key(townPos.q,townPos.r)===key(dunPos.q,dunPos.r))dunPos.q++;
+    if(key(townPos.q,townPos.r)===key(dunPos.q,dunPos.r))dunPos.q+=regionId(dunPos.q+1,dunPos.r,s)===id?1:-1;
     const town={kind:"town",id:"town:"+id,...townPos,region:id,tier,name:ring===0?"Alderwatch":pick(biome.towns,seed,id,"town-name")+" "+(ring>1?roman(ring):"")};
     const dungeons=[];
     for(let i=0;i<2;i++){
       let pos=i===0?{...dunPos}:shift("dungeon2");
-      while([town,...dungeons].some(p=>p.q===pos.q&&p.r===pos.r)||(ring===0&&i>0&&[[1,0],[2,0],[0,1],[-1,1],[0,-1],[-1,0]].some(([q,r])=>q===pos.q&&r===pos.r)))pos.q=pos.q>=bounds.qMax-1?bounds.qMin+1:pos.q+1;
+      while([town,...dungeons].some(p=>p.q===pos.q&&p.r===pos.r)||(ring===0&&i>0&&[[1,0],[2,0],[0,1],[-1,1],[0,-1],[-1,0]].some(([q,r])=>q===pos.q&&r===pos.r))){const row=geometry(x,y,s).rows[pos.r-rBand.min];pos.q=pos.q>=row.max-1?row.min+1:pos.q+1;}
       const difficulty=ring===0&&i===0?0:hash(seed,id,i,"difficulty")%3;
       const floors=ring===0&&i===0?2:2+hash(seed,id,i,"length")%5;
       dungeons.push({kind:"dungeon",id:"dungeon:"+id+":"+i,...pos,region:id,name:ring===0&&i===0?"Rootvault":pick(biome.dungeons,seed,id,i,"name")+" · "+(i+1),level:ring===0&&i===0?2:min+hash(seed,id,i,"level")%4,difficulty,floors,tier});
@@ -108,7 +152,7 @@
     if(s.bossKills[id])return null;
     const reg=region(s.seed,id,s),legacy=reg.dungeons.map(d=>s.legacyDungeons?.[d.id]?"1":"0").join(""),saved=s.bossPatrols?.[id];
     const anchor=saved&&Number.isInteger(saved.moves)&&saved.moves<=s.moves&&Number.isInteger(saved.q)&&Number.isInteger(saved.r)&&regionId(saved.q,saved.r,s)===id?saved:null;
-    const cacheKey=s.seed+"|"+legacyRadius(s)+"|"+id+"|"+legacy+"|"+(anchor?anchor.q+","+anchor.r+"@"+anchor.moves:"origin");
+    const cacheKey=s.seed+"|"+s.worldLayout?.version+"|"+frozenRadius(s)+"|"+legacyRadius(s)+"|"+id+"|"+legacy+"|"+(anchor?anchor.q+","+anchor.r+"@"+anchor.moves:"origin");
     let state=bossCache.get(cacheKey);
     if(!state||state.moves>s.moves){const pos=anchor||pick(bossCells(s,reg),s.seed,id,"boss-start");state={q:pos.q,r:pos.r,moves:anchor?.moves||0};}
     for(let n=state.moves+1;n<=s.moves;n++)state=bossStep(s,reg,state,n);
@@ -162,5 +206,5 @@
   }
   function dungeon(seed,id,s){const m=/^dungeon:(-?\d+,-?\d+):([01])$/.exec(id);return m?region(seed,m[1],s).dungeons[Number(m[2])]:null;}
   function town(seed,id,s){const m=/^town:(-?\d+,-?\d+)$/.exec(id);return m?region(seed,m[1],s).town:null;}
-  L.world={S,dirs,key,parse,dist,hash,roll,pick,regionId,region,bandBounds,bandWidth,migrateLayout,at,range,vision,reveal,boss,advanceBosses,activity,view,dungeon,town,clock,clockRules,dawn,stepsToDawn,activityEpoch};
+  L.world={S,dirs,key,parse,dist,hash,roll,pick,regionId,region,regionCells,bandBounds,bandWidth,migrateLayout,at,range,vision,reveal,boss,advanceBosses,activity,view,dungeon,town,clock,clockRules,dawn,stepsToDawn,activityEpoch};
 })(globalThis.Lucky ||= {});

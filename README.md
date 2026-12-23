@@ -111,3 +111,7 @@ The art pass adds four painted battle environments, Reina's wide showcase, a cam
 ### Browser layout verification
 
 For optional development QA, install Playwright (`npm install --no-save --package-lock=false playwright@1.66.1` and `npx playwright install chromium`), then run `npm run test:browser`. It opens seven real Chromium viewport sizes from 320×640 to 1920×1080, checks document overflow and missing assets, traverses town, Crew, map, combat, victory, dungeon camp and compact idle. Set `QA_SCREENSHOTS` to a folder to save screenshots. The GitHub Actions workflow runs the same checks on release updates. There are no new runtime dependencies.
+
+### Irregular territory generation
+
+New worlds use shared seeded, undulating boundaries between expanding axial bands. Every territory has contiguous rows and a common interior spine; actual tile count differs from its bounding dimensions. The starter region and the protected prefix of existing saves remain unchanged. Saves from the v0.9 review build preserve their previously explored rectangular geometry as well. Region level ranges and gameplay rules remain fixed. Outer regions can be elongated or asymmetric; this generator intentionally retains straight horizontal band seams to guarantee connected territories and predictable lookup costs.
