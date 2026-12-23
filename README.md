@@ -1,4 +1,4 @@
-# Lucky — Hex Frontier (v0.9.2)
+# Lucky — Hex Frontier (v0.9.3)
 
 A free local-first, single-player exploration and tactical gacha RPG. Version 0.4 introduces an illustrated artwork library, animated combat playback, explicit target selection, persistent victory/defeat reports, and a day/night cycle. The 120-character roster, starter tutorial, speed-based combat, independent dungeon lengths, and eight affinities remain intact.
 
@@ -127,3 +127,7 @@ Six new illustrated portraits and five matching full-body battle illustrations, 
 ## Roster art continuation (v0.9.2)
 
 Hugo Bell receives a matched portrait/full-body figure, and Asher Graves receives a distinct illusionist portrait. Character-specific animation overlays for Rafael, Seraphina and Hugo use local original SVG effects and the existing action-event playback. Portrait coverage is 31/120; full-body pairs are 6/120. No changes to balance, saves, exploration, or character mechanics. Artwork completion remains outstanding.
+
+## Character art continuation (v0.9.3)
+
+Eight additional matching portrait/full-body character pairs, including five-star scouts Nikolai Varga and Orion Lux. New unique frost-crossbow and celestial navigation action overlays and ranged recoil motion. Local WebP art integrates through the established character manifest and battle renderer. Coverage: 39/120 portraits, 14/120 paired full-body illustrations. Ability flavor reworks are deferred until the visual roster is established. No balance or save changes.

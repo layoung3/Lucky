@@ -85,3 +85,16 @@ body{min-width:0;overflow-wrap:anywhere}
 @keyframes signature-astral-orbit{0%{opacity:0;transform:rotate(-35deg) scale(.65)}38%{opacity:1}78%{opacity:.85;transform:rotate(12deg) scale(1.03)}100%{opacity:.12;transform:rotate(24deg) scale(1.14)}}
 @keyframes signature-serum-pulse{0%{opacity:0;transform:scale(.55)}34%{opacity:1}70%{opacity:.8;transform:scale(1.05)}100%{opacity:0;transform:scale(1.2)}}
 @media(prefers-reduced-motion:reduce){.figure-signature{animation:none!important;opacity:.65;transform:none!important}}
+
+/* Distinct crossbow, siege and celestial movement for the roster expansion. */
+.full-figure-stage .battle-unit.fx-attack:has([data-motion="ranged"]) .fighter-art,
+.full-figure-stage .battle-unit.fx-cast:has([data-motion="ranged"]) .fighter-art{animation:figure-ranged-recoil calc(360ms / var(--play-rate,1)) ease-out both;z-index:6}
+.signature-frostbolt{inset:-6% -22% -2%;animation:signature-frost-shot calc(360ms / var(--play-rate,1)) cubic-bezier(.14,.65,.22,1) both}
+.signature-frostbolt .signature-art{filter:drop-shadow(0 0 8px #98d8ff)}
+.signature-starpath{inset:-9% -17% -5%;animation:signature-starpath-sweep calc(430ms / var(--play-rate,1)) ease-out both}
+.signature-starpath .signature-art{filter:drop-shadow(0 0 7px #e9c2ff)}
+.battle-figure[data-pose="victory"] .signature-starpath{animation:signature-starpath-sweep 700ms ease-out both}
+@keyframes figure-ranged-recoil{0%,100%{transform:translateX(0)}25%{transform:translateX(3%) scale(1.018)}42%{transform:translateX(-9%) rotate(-3deg);filter:brightness(1.38)}68%{transform:translateX(-3%) rotate(-1deg)}}
+@keyframes signature-frost-shot{0%{opacity:0;transform:translateX(-13%) scale(.72)}30%{opacity:1}62%{opacity:1;transform:translateX(12%) scale(1.12)}100%{opacity:0;transform:translateX(35%) scale(1.15)}}
+@keyframes signature-starpath-sweep{0%{opacity:0;transform:rotate(-22deg) scale(.7)}36%{opacity:1}78%{opacity:.86;transform:rotate(9deg) scale(1.06)}100%{opacity:.13;transform:rotate(20deg) scale(1.14)}}
+@media(prefers-reduced-motion:reduce){.full-figure-stage .battle-unit:has([data-motion="ranged"]) .fighter-art,.signature-frostbolt,.signature-starpath{animation:none!important;transform:none!important}}

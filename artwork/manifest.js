@@ -145,6 +145,79 @@
       "portrait": "artwork/characters/portraits/trickster-umbral.webp",
       "motion": "swift",
       "design": "Theatrical illusionist · dark burgundy updo, crimson spider lilies, embroidered kimono armor, crane tattoo and lacquered folding fan"
+    },
+    "medic-aether": {
+      "portrait": "artwork/characters/portraits/medic-aether.webp",
+      "battle": "artwork/characters/battle/idle/medic-aether.webp",
+      "motion": "support",
+      "design": "Celestial healer · cropped midnight-indigo curls, ivory constellation robes, crescent lantern staff and floating healing prisms",
+      "artSource": "standalone matching illustrations"
+    },
+    "scout-tide": {
+      "portrait": "artwork/characters/portraits/scout-tide.webp",
+      "battle": "artwork/characters/battle/idle/scout-tide.webp",
+      "motion": "swift",
+      "design": "Oceanic pathfinder · feathered navigator cap, rolled sea chart, teal jacket, anchor hardware and brass harpoon",
+      "artSource": "standalone matching illustrations"
+    },
+    "scout-frost": {
+      "portrait": "artwork/characters/portraits/scout-frost.webp",
+      "battle": "artwork/characters/battle/idle/scout-frost.webp",
+      "motion": "ranged",
+      "design": "Frostbound wolf hunter · mature silver beard, weathered scar, wolf-pelt mantle, enormous crystalline crossbow and ice-bolt quiver",
+      "artSource": "standalone matching illustrations",
+      "signature": {
+        "asset": "artwork/effects/characters/nikolai-icebolt.svg",
+        "states": [
+          "attack",
+          "cast"
+        ],
+        "style": "frostbolt"
+      }
+    },
+    "scout-aether": {
+      "portrait": "artwork/characters/portraits/scout-aether.webp",
+      "battle": "artwork/characters/battle/idle/scout-aether.webp",
+      "motion": "astral",
+      "design": "Celestial star navigator · lavender braids, star-marked cheek, vast crescent star-map glider and luminous compass",
+      "artSource": "standalone matching illustrations",
+      "signature": {
+        "asset": "artwork/effects/characters/orion-starpath.svg",
+        "states": [
+          "cast",
+          "attack",
+          "victory"
+        ],
+        "style": "starpath"
+      }
+    },
+    "scout-umbral": {
+      "portrait": "artwork/characters/portraits/scout-umbral.webp",
+      "battle": "artwork/characters/battle/idle/scout-umbral.webp",
+      "motion": "swift",
+      "design": "Shadow wayfarer · masked face, asymmetrical indigo layers, floral hairpiece, folded crescent parasol polearm",
+      "artSource": "separated lineup figure and matching portrait crop"
+    },
+    "artillery-tide": {
+      "portrait": "artwork/characters/portraits/artillery-tide.webp",
+      "battle": "artwork/characters/battle/idle/artillery-tide.webp",
+      "motion": "ranged",
+      "design": "Marine pressure gunner · mauve braided ponytail, dive tank, teal wave-patterned coat and coral-encrusted brass water cannon",
+      "artSource": "separated lineup figure and matching portrait crop"
+    },
+    "artillery-verdant": {
+      "portrait": "artwork/characters/portraits/artillery-verdant.webp",
+      "battle": "artwork/characters/battle/idle/artillery-verdant.webp",
+      "motion": "ranged",
+      "design": "Botanical bombardier · spectacles, moss-green hair, mustard work apron, living terrarium backpack and seed-launching mortar",
+      "artSource": "separated lineup figure and matching portrait crop"
+    },
+    "artillery-iron": {
+      "portrait": "artwork/characters/portraits/artillery-iron.webp",
+      "battle": "artwork/characters/battle/idle/artillery-iron.webp",
+      "motion": "ranged",
+      "design": "Industrial siege veteran · grey beard, heavy riveted plate, ochre scarf, broad stance and enormous shoulder launcher",
+      "artSource": "separated lineup figure and matching portrait crop"
     }
   },
   "effects": {

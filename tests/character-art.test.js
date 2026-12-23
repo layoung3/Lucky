@@ -2,7 +2,7 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 require("../src/content.js");require("../src/world.js");require("../src/combat.js");require("../src/engine.js");require("../artwork/manifest.js");require("../src/art.js");require("../src/battle-presentation.js");
 const {content:C,game:G,combat:B,art:A,assetManifest:M,presentation:P}=globalThis.Lucky;
-const ids=["medic-frost","medic-umbral","scout-ember","scout-iron","conductor-aether","medic-iron"];
+const ids=["medic-frost","medic-umbral","scout-ember","scout-iron","conductor-aether","medic-iron","medic-aether","scout-tide","scout-frost","scout-aether","scout-umbral","artillery-tide","artillery-verdant","artillery-iron"];
 test("new character pairs have stable distinct portrait and full-body paths",()=>{
  for(const id of ids){const h=C.H[id],entry=M.characters[id];assert.ok(h&&entry.design);assert.ok(entry.portrait.endsWith("/portraits/"+id+".webp"));assert.ok(entry.battle.endsWith("/battle/idle/"+id+".webp"));assert.ok(A.portrait(h).includes(entry.portrait));assert.ok(A.battleFigure(h).includes(entry.battle));assert.ok(A.showcase(h).includes(entry.battle));assert.ok(A.battleFigure(h).includes("battle-figure-fallback"));}
  assert.ok(M.characters["artillery-ember"].portrait);assert.equal(M.characters["artillery-ember"].battle,undefined);
@@ -19,3 +19,11 @@ test("signature effects use distinct registered artwork on supported poses only"
  assert.equal(new Set(["scout-ember","conductor-aether","medic-iron"].map(id=>M.characters[id].signature.asset)).size,3);
 });
 test("Asher has a distinct portrait while a missing full figure uses the portrait fallback",()=>{const h=C.H["trickster-umbral"];assert.ok(M.characters[h.id].design.includes("fan"));assert.ok(A.portrait(h).includes("/portraits/trickster-umbral.webp"));assert.equal(A.battleAsset(h),null);assert.equal(A.battleFigure(h,"attack"),A.portrait(h));});
+
+test("new legendary scouts have distinct designs and action effects",()=>{
+ const ids=["scout-frost","scout-aether"];for(const id of ids){const h=C.H[id],e=M.characters[id];assert.equal(h.rarity,5);assert.ok(A.battleFigure(h,"attack").includes("legendary-figure"));assert.ok(A.battleFigure(h,"attack").includes(e.signature.asset));assert.ok(!A.battleFigure(h,"idle").includes(e.signature.asset));assert.ok(A.battleFigure(h,"cast").includes(e.signature.asset));}
+ assert.notEqual(M.characters[ids[0]].signature.asset,M.characters[ids[1]].signature.asset);assert.notEqual(M.characters[ids[0]].design,M.characters[ids[1]].design);
+});
+test("each new figure is assigned its actual roster identity and appropriate motion",()=>{
+ for(const [id,name,rarity,motion] of [["medic-aether","Liora Celest",4,"support"],["scout-tide","Sora Minato",3,"swift"],["scout-frost","Nikolai Varga",5,"ranged"],["scout-aether","Orion Lux",5,"astral"],["scout-umbral","Rin Shigure",3,"swift"],["artillery-tide","Morgan Reef",4,"ranged"],["artillery-verdant","Sylvie Moss",3,"ranged"],["artillery-iron","Gareth Knox",4,"ranged"]]){const h=C.H[id],e=M.characters[id];assert.equal(h.name,name);assert.equal(h.rarity,rarity);assert.equal(e.motion,motion);assert.ok(A.battleFigure(h).includes('data-motion="'+motion+'"'));assert.ok(e.artSource);}
+});
