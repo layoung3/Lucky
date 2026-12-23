@@ -37,6 +37,13 @@
       const target=frame?.targetId===id&&frame.targetSide===side;
       return [actor?(frame.effect==="attack"?"fx-attack":frame.effect==="guard"?"fx-guard":"fx-cast"):"",target&&frame.type==="damage"?"fx-hurt":"",target&&["heal","shield","status"].includes(frame.type)?"fx-support":""].filter(Boolean).join(" ");
     }
+    function actorPose(frame,id,hp,result){
+      if(hp<=0)return "fallen";
+      if(result)return "victory";
+      if(frame?.type==="action"&&frame.actorSide==="hero"&&frame.actorId===id)return frame.effect==="attack"?"attack":frame.effect==="guard"?"guard":"cast";
+      if(frame?.targetSide==="hero"&&frame.targetId===id)return frame.type==="damage"?"hurt":["heal","shield","status"].includes(frame.type)?"support":"idle";
+      return "idle";
+    }
     function marks(obj){return Object.entries(statusNames).filter(([k])=>obj[k]>0).map(([k,label])=>tag(label+" "+obj[k])).join("");}
     function meterMarkup(b,obj,side,hp){
       if(!b.timelineVersion||hp<=0)return "";
@@ -47,13 +54,14 @@
       const reg=W.region(s.seed,b.region,s),turn=b.actor||b.order[b.cursor],night=b.kind!=="dungeon"&&b.info.clock?.night;
       const heroCards=b.units.map(v=>{
         const h=H[v.id],u=b.heroes[v.id],st=u.stats,eligible=!busy&&!result&&pending?.type==="ally"&&(u.hp>0||pending.revive),acting=turn?.side==="hero"&&turn.id===v.id;
-        return `<button type="button" class="fighter battle-unit ally-card ${acting?"acting":""} ${u.hp<=0?"fallen":""} ${eligible?"valid-target":""} ${stateClasses(frame,v.id,"hero")}" data-act="ally-target" data-id="${esc(v.id)}" ${eligible?"":"disabled"} aria-label="${eligible?"Select ":""}${esc(h.name)} · ${fmt(u.hp)} HP" style="--hero:${h.color}"><div class="fighter-art">${A.portrait(h)}${v.shield?`<span class="shield">◈ ${fmt(v.shield)}</span>`:""}${v.guard?'<span class="shield guard-badge">GUARD</span>':""}${effectMarkup(frame,v.id,"hero")}${eligible?'<span class="target-ring">SELECT ALLY</span>':""}</div><b>${esc(h.name)}</b><small>Lv ${u.level} · ${h.type} · SPD ${L.combat.effectiveSpeed(st.speed,v,"hero")}</small>${progress(u.hp,st.hp)}<small>${fmt(u.hp)} / ${fmt(st.hp)} HP</small>${result?"":meterMarkup(b,v,"hero",u.hp)}<div class="sp">${Array.from({length:C.maxSP},(_,j)=>`<i class="${j<v.sp?"filled":""}"></i>`).join("")}<small>${v.sp}/${C.maxSP} SP</small></div><div class="row wrap battle-statuses">${marks(v)}</div></button>`;
+        return `<button type="button" class="fighter battle-unit ally-card ${acting?"acting":""} ${u.hp<=0?"fallen":""} ${eligible?"valid-target":""} ${stateClasses(frame,v.id,"hero")}" data-act="ally-target" data-id="${esc(v.id)}" ${eligible?"":"disabled"} aria-label="${eligible?"Select ":""}${esc(h.name)} · ${fmt(u.hp)} HP" style="--hero:${h.color}"><div class="fighter-art">${A.battleFigure(h,actorPose(frame,v.id,u.hp,result))}${v.shield?`<span class="shield">◈ ${fmt(v.shield)}</span>`:""}${v.guard?'<span class="shield guard-badge">GUARD</span>':""}${effectMarkup(frame,v.id,"hero")}${eligible?'<span class="target-ring">SELECT ALLY</span>':""}</div><b>${esc(h.name)}</b><small>Lv ${u.level} · ${h.type} · SPD ${L.combat.effectiveSpeed(st.speed,v,"hero")}</small>${progress(u.hp,st.hp)}<small>${fmt(u.hp)} / ${fmt(st.hp)} HP</small>${result?"":meterMarkup(b,v,"hero",u.hp)}<div class="sp">${Array.from({length:C.maxSP},(_,j)=>`<i class="${j<v.sp?"filled":""}"></i>`).join("")}<small>${v.sp}/${C.maxSP} SP</small></div><div class="row wrap battle-statuses">${marks(v)}</div></button>`;
       }).join("");
       const enemies=b.foes.map(e=>{
         const eligible=!busy&&!result&&e.hp>0&&pending?.type==="enemy",canSelect=!busy&&!result&&e.hp>0&&(!pending||eligible);
         return `<button type="button" class="enemy-card battle-unit ${e.id===target?"targeted":""} ${e.hp<=0?"fallen":""} ${eligible?"valid-target":""} ${stateClasses(frame,e.id,"enemy")}" data-act="target" data-id="${esc(e.id)}" ${canSelect?"":"disabled"} aria-label="${eligible?"Select ":""}${esc(e.name)} · ${fmt(e.hp)} HP" style="--enemy:${C.typeColors[e.type]||reg.biome.accent}"><div class="fighter-art">${A.enemy({...e,element:e.type},reg.biome.accent,reg.biome.id)}${effectMarkup(frame,e.id,"enemy")}${eligible?'<span class="target-ring">SELECT ENEMY</span>':""}</div><b>${esc(e.name)}</b><small>Lv ${e.level} · ${e.type} · SPD ${L.combat.effectiveSpeed(e.speed,e,"enemy")}</small><small class="enemy-intent">${L.combat.enemyProfile(s,e)==="hunter"?"Hunter · injured targets":L.combat.enemyProfile(s,e)==="disruptor"?"Disruptor · high SP":"Balanced targeting"}</small>${progress(e.hp,e.maxHp,"enemy")}<small>${fmt(e.hp)} / ${fmt(e.maxHp)} HP</small>${result?"":meterMarkup(b,e,"enemy",e.hp)}${e.hp>0&&L.combat.sweepDue(e)?'<span class="boss-sweep-warning">SWEEP NEXT ATTACK</span>':""}<div class="row wrap battle-statuses">${marks(e)}${e.boss?tag("Boss","gold"):""}</div></button>`;
       }).join("");
-      return `<div class="battle-arena ${night?"night-encounter":""} ${result?"battle-finished":""}" style="--region:${reg.biome.accent};--play-rate:${rate}">${A.battleLandscape(reg.biome,b.kind==="dungeon")}<div class="battle-atmosphere" aria-hidden="true"></div><span class="battle-side-label ally-side-label">WAYFARERS</span><span class="battle-side-label enemy-side-label">ADVERSARIES</span><div class="battle-side">${heroCards}</div><div class="versus">VS</div><div class="battle-side foes">${enemies}</div></div>`;
+      const full=b.units.some(v=>A.battleAsset(H[v.id]));
+      return `<div class="battle-arena ${full?"full-figure-stage":""} ${night?"night-encounter":""} ${result?"battle-finished":""}" style="--region:${reg.biome.accent};--play-rate:${rate}">${A.battleLandscape(reg.biome,b.kind==="dungeon")}<div class="battle-atmosphere" aria-hidden="true"></div><span class="battle-side-label ally-side-label">WAYFARERS</span><span class="battle-side-label enemy-side-label">ADVERSARIES</span><div class="battle-side">${heroCards}</div><div class="versus">VS</div><div class="battle-side foes">${enemies}</div></div>`;
     }
     function initiativeMarkup(b,biome){
       const {current,following}=initiativePreview(b),active=b.actor||b.order[b.cursor];

@@ -1,5 +1,5 @@
 (globalThis.Lucky ||= {}).assetManifest = {
-  "version": 1,
+  "version": 2,
   "characters": {
     "vanguard-iron": {
       "portrait": "artwork/characters/portraits/vanguard-iron.webp"
@@ -74,6 +74,41 @@
     "artillery-aether": {
       "portrait": "artwork/characters/portraits/artillery-aether.webp",
       "splash": "artwork/characters/splash/artillery-aether.webp"
+    },
+    "medic-frost": {
+      "portrait": "artwork/characters/portraits/medic-frost.webp",
+      "battle": "artwork/characters/battle/idle/medic-frost.webp",
+      "design": "Cryogenic field medic · pale blue braid, frost insignia, fur-trimmed white and navy coat, glowing serum",
+      "motion": "support"
+    },
+    "medic-umbral": {
+      "portrait": "artwork/characters/portraits/medic-umbral.webp",
+      "battle": "artwork/characters/battle/idle/medic-umbral.webp",
+      "design": "Nocturnal apothecary · rose-and-crescent bonnet, dark lace, medical grimoire and amethyst restorative",
+      "motion": "support"
+    },
+    "scout-ember": {
+      "portrait": "artwork/characters/portraits/scout-ember.webp",
+      "battle": "artwork/characters/battle/idle/scout-ember.webp",
+      "design": "Ember expedition rogue · long copper-red hair, brass goggles, sweeping flame scarf and twin ember blades",
+      "motion": "swift"
+    },
+    "scout-iron": {
+      "portrait": "artwork/characters/portraits/scout-iron.webp",
+      "battle": "artwork/characters/battle/idle/scout-iron.webp",
+      "design": "Mechanical pathfinder · ash-blond braid, monocle, compass, grappling reel and practical travel trousers",
+      "motion": "swift"
+    },
+    "artillery-ember": {
+      "portrait": "artwork/characters/portraits/artillery-ember.webp",
+      "design": "Crimson siege commander · peaked military hat, red hair, armored mantle, oversized flame cannon",
+      "motion": "ranged"
+    },
+    "conductor-aether": {
+      "portrait": "artwork/characters/portraits/conductor-aether.webp",
+      "battle": "artwork/characters/battle/idle/conductor-aether.webp",
+      "design": "Celestial maestro · platinum hair, astrolabe staff, orbital cards, star-map robes and floating halo",
+      "motion": "astral"
     }
   },
   "effects": {

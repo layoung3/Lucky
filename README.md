@@ -1,4 +1,4 @@
-# Lucky — Hex Frontier (v0.9.0)
+# Lucky — Hex Frontier (v0.9.1)
 
 A free local-first, single-player exploration and tactical gacha RPG. Version 0.4 introduces an illustrated artwork library, animated combat playback, explicit target selection, persistent victory/defeat reports, and a day/night cycle. The 120-character roster, starter tutorial, speed-based combat, independent dungeon lengths, and eight affinities remain intact.
 
@@ -119,3 +119,7 @@ The earlier review build used undulating axial-band boundaries. Layout v3 replac
 ### Seed-grown territories (layout v3)
 
 Only Alderwatch's 169-cell tutorial territory is standardized in new worlds. Outer territories are produced by a deterministic, seeded frontier-growth algorithm on the hex grid. Anchor spacing increases with distance to make high-level regions larger on average, but shared edge splits, terrain resistance, per-region growth rates and directional bias determine the actual area, dimensions and outline. Junction work units are cached; they are not rectangular regions. Every tile has exactly one owner and a connected path to its region's anchor. Region sizes are measured by actual owned hexes, not bounding rectangles. Branching and concave boundaries can occur in either axis. All generation is independent of travel order. Existing v0.8 and v0.9 review saves keep previously referenced territory geometry and POIs; new growth begins beyond the protected chart prefix. Neither quests nor difficulty nor combat are changed.
+
+## Character art integration (v0.9.1)
+
+Six new illustrated portraits and five matching full-body battle illustrations, using transparent WebP cutouts and a manifest-driven state/pose loader. Full figures appear in active combat, dungeon reports, idle expeditions and Crew showcase; initiative portraits stay small. Basic attacks, skill casts, guards, hits, support effects and victories use role-appropriate motion or a registered pose override. The engine and saved progression are unchanged. Roster coverage: 29/120 portraits, 5/120 full-body assets, 5/120 paired; the art pass is not finished. `npm run art:audit` tracks both categories, and `--complete` checks paired coverage.

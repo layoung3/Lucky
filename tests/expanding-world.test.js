@@ -25,7 +25,7 @@ test("region borders and atlas zoom follow the save-specific geometry",()=>{
  assert.equal(W.regionId(q,0,s),"1,0");assert.equal(W.regionId(other,0,s),"2,0");assert.ok(D.regionEdges(s,W.view(s,q,0),0,0,23).includes("region-boundary"));assert.equal(D.zoomStep(5,-1),3);assert.equal(D.zoomStep(3,-1),3);
 });
 test("painted landscapes, camp, wide showcase and icon registry have local paths",()=>{
- for(const id of ["stone","ash","mist","dungeon"])assert.ok(M.battleScenery[id].endsWith(".webp"));assert.ok(A.campLandscape(C.B.wood).includes("wayfarer-camp.webp"));assert.ok(A.showcase(C.H["duelist-ember"]).includes("wide-showcase"));assert.ok(A.skillArt("heal").includes("/icons/heal.svg"));assert.ok(A.uiIcon("gold").includes("/icons/gold.svg"));assert.ok(D.defs().includes("paint-mist"));assert.equal(Object.keys(M.characters).length,23);
+ for(const id of ["stone","ash","mist","dungeon"])assert.ok(M.battleScenery[id].endsWith(".webp"));assert.ok(A.campLandscape(C.B.wood).includes("wayfarer-camp.webp"));assert.ok(A.showcase(C.H["duelist-ember"]).includes("wide-showcase"));assert.ok(A.skillArt("heal").includes("/icons/heal.svg"));assert.ok(A.uiIcon("gold").includes("/icons/gold.svg"));assert.ok(D.defs().includes("paint-mist"));assert.ok(Object.keys(M.characters).length>=29);
 });
 
 test("irregular territories are connected, gap-free, deterministic and have actual area",()=>{

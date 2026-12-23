@@ -76,11 +76,23 @@
     const escape=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     return `<span class="portrait-frame portrait-svg" role="img" aria-label="${escape(h.name+", "+h.title)}" style="--portrait-accent:${h.color}"><span class="portrait-fallback" aria-hidden="true">${fallback.replace('class="portrait-svg"','class="fallback-svg"')}</span><img class="portrait-image" src="${escape(asset)}" alt="" draggable="false"></span>`;
   }
+  const validPoses=new Set(["idle","attack","cast","guard","hurt","support","victory","fallen"]);
+  function battleAsset(h,pose="idle"){
+    const entry=L.assetManifest?.characters?.[h.id];
+    return entry?.poses?.[validPoses.has(pose)?pose:"idle"]||entry?.battle||null;
+  }
+  function battleFigure(h,pose="idle"){
+    const state=validPoses.has(pose)?pose:"idle",asset=battleAsset(h,state),entry=L.assetManifest?.characters?.[h.id];
+    if(!asset)return portrait(h);
+    const safe=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const motion=["swift","support","astral","ranged","heavy"].includes(entry.motion)?entry.motion:"heavy";
+    return `<span class="battle-figure ${h.rarity===5?"legendary-figure":""}" data-pose="${state}" data-motion="${motion}" role="img" aria-label="${safe(h.name)} full-body illustration"><span class="battle-figure-fallback" aria-hidden="true">${portrait(h)}</span><span class="figure-ground" aria-hidden="true"></span><img class="portrait-image battle-figure-art" src="${safe(asset)}" alt="" draggable="false"><span class="figure-aura" aria-hidden="true"></span></span>`;
+  }
   function showcase(h){
-    const asset=L.assetManifest?.characters?.[h.id]?.splash;
+    const entry=L.assetManifest?.characters?.[h.id],asset=entry?.splash||entry?.battle;
     if(!asset)return portrait(h);
     const escape=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    return `<span class="hero-showcase portrait-svg ${L.assetManifest.characters[h.id].showcaseAspect==="wide"?"wide-showcase":""}" role="img" aria-label="${escape(h.name)}"><span class="showcase-fallback">${portrait(h)}</span><img class="portrait-image showcase-image" src="${escape(asset)}" alt="" draggable="false"></span>`;
+    return `<span class="hero-showcase portrait-svg ${entry.showcaseAspect==="wide"?"wide-showcase":""} ${!entry.splash&&entry.battle?"full-figure-showcase":""}" role="img" aria-label="${escape(h.name)}"><span class="showcase-fallback">${portrait(h)}</span><img class="portrait-image showcase-image" src="${escape(asset)}" alt="" draggable="false"></span>`;
   }
   function vectorEnemy(e,accent){
     accent=L.content.typeColors[e.element]||accent;
@@ -117,5 +129,5 @@
     const asset=L.assetManifest?.scenery?.camp;if(!asset)return landscape(r);
     return `<div class="landscape scenic-landscape camp-landscape" aria-hidden="true">${landscape(r)}<img class="portrait-image scenery-image" src="${asset}" alt="" draggable="false"></div>`;
   }
-  L.art={portrait,showcase,enemy,enemyAsset,landscape,battleLandscape,uiIcon,skillArt,campLandscape};
+  L.art={portrait,showcase,battleAsset,battleFigure,enemy,enemyAsset,landscape,battleLandscape,uiIcon,skillArt,campLandscape};
 })(globalThis.Lucky ||= {});
