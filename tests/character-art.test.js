@@ -5,7 +5,7 @@ const {content:C,game:G,combat:B,art:A,assetManifest:M,presentation:P}=globalThi
 const ids=["medic-frost","medic-umbral","scout-ember","scout-iron","conductor-aether","medic-iron","medic-aether","scout-tide","scout-frost","scout-aether","scout-umbral","artillery-tide","artillery-verdant","artillery-iron"];
 test("new character pairs have stable distinct portrait and full-body paths",()=>{
  for(const id of ids){const h=C.H[id],entry=M.characters[id];assert.ok(h&&entry.design);assert.ok(entry.portrait.endsWith("/portraits/"+id+".webp"));assert.ok(entry.battle.endsWith("/battle/idle/"+id+".webp"));assert.ok(A.portrait(h).includes(entry.portrait));assert.ok(A.battleFigure(h).includes(entry.battle));assert.ok(A.showcase(h).includes(entry.battle));assert.ok(A.battleFigure(h).includes("battle-figure-fallback"));}
- assert.ok(M.characters["artillery-ember"].portrait);assert.equal(M.characters["artillery-ember"].battle,undefined);
+ assert.ok(M.characters["artillery-ember"].portrait&&M.characters["artillery-ember"].battle);
 });
 test("state-specific poses can be added without changing combat and missing poses fall back",()=>{
  const h=C.H["scout-ember"],entry=M.characters[h.id],old=entry.poses;
@@ -33,4 +33,12 @@ test("all eight Medics have matching full-body art; redesigned medics use their 
  for(const h of medics){const e=M.characters[h.id];assert.ok(e.portrait&&e.battle);assert.ok(A.portrait(h).includes(e.portrait));assert.ok(A.battleFigure(h).includes(e.battle));}
  for(const [id,name,style] of [["medic-ember","Amelia Ward","ember-restoration"],["medic-tide","Nerissa Hale","tide-ribbon"],["medic-verdant","Clara Wren","verdant-bloom"],["medic-volt","Yuna Takahashi","volt-pulse"]]){const h=C.H[id],e=M.characters[id];assert.equal(h.name,name);assert.equal(e.motion,"support");assert.equal(e.signature.style,style);assert.ok(A.showcase(h).includes(e.battle));assert.ok(A.battleFigure(h,"cast").includes(e.signature.asset));assert.ok(A.battleFigure(h,"support").includes(e.signature.asset));assert.ok(!A.battleFigure(h,"idle").includes(e.signature.asset));}
  assert.ok(M.characters["medic-volt"].previousSplash);assert.equal(M.characters["medic-volt"].splash,undefined);
+});
+
+test("all eight Scouts have complete artwork and the four new weapon designs render their own effects",()=>{
+ const scouts=C.heroes.filter(h=>h.role==="Scout");assert.equal(scouts.length,8);
+ for(const h of scouts){const e=M.characters[h.id];assert.ok(e.portrait&&e.battle);assert.ok(A.portrait(h).includes(e.portrait));assert.ok(A.battleFigure(h).includes(e.battle));}
+ for(const [id,name,rarity,motion,style] of [["scout-verdant","Aster Rowan",5,"ranged","verdant-arrow"],["scout-volt","Hana Ishikawa",3,"swift","volt-grapple"],["artillery-ember","Lucia Calder",3,"ranged","ember-barrage"],["artillery-aether","Estelle Raye",3,"ranged","astral-barrage"]]){const h=C.H[id],e=M.characters[id];assert.equal(h.name,name);assert.equal(h.rarity,rarity);assert.equal(e.motion,motion);assert.equal(e.signature.style,style);assert.ok(A.showcase(h).includes(e.battle));assert.ok(A.battleFigure(h,"attack").includes(e.signature.asset));assert.ok(A.battleFigure(h,"cast").includes(e.signature.asset));assert.ok(!A.battleFigure(h,"idle").includes(e.signature.asset));}
+ for(const id of ["scout-verdant","artillery-aether"]){assert.ok(M.characters[id].previousSplash);assert.equal(M.characters[id].splash,undefined);}
+ assert.ok(A.battleFigure(C.H["scout-verdant"],"attack").includes("legendary-figure"));
 });

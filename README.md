@@ -1,4 +1,4 @@
-# Lucky — Hex Frontier (v0.9.4)
+# Lucky — Hex Frontier (v0.9.5)
 
 A free local-first, single-player exploration and tactical gacha RPG. Version 0.4 introduces an illustrated artwork library, animated combat playback, explicit target selection, persistent victory/defeat reports, and a day/night cycle. The 120-character roster, starter tutorial, speed-based combat, independent dungeon lengths, and eight affinities remain intact.
 
@@ -135,3 +135,7 @@ Eight additional matching portrait/full-body character pairs, including five-sta
 ## Medic artwork completion (v0.9.4)
 
 Four existing portraits redesigned to match new full-body figures for Amelia, Nerissa, Clara and Yuna. All eight Medics now have complete portrait and neutral battle-art pairs. Added four individual support effects (ember restoration, tide ribbon, verdant bloom and volt pulse) using existing combat event playback. Coverage: 39/120 portraits and 18/120 full-body pairs. Ability and save data unchanged.
+
+## Scout artwork completion (v0.9.5)
+
+Completed matching portrait and full-body artwork for Aster Rowan, Hana Ishikawa, Lucia Calder, and Estelle Raye, with four unique weapon effects. The Scout and Medic classes have all eight art pairs each; Artillery has five. Coverage: 39/120 portraits, 22/120 paired figures. No gameplay/save changes.

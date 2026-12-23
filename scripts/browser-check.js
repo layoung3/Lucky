@@ -7,7 +7,7 @@ const {game:G,content:C,world:W,combat:B}=globalThis.Lucky,port=Number(process.e
 const sizes=[[1920,1080],[1280,720],[1024,600],[768,1024],[640,360],[390,844],[320,640]];
 function fixture(){
  const s=G.fresh(12,Date.now());G.chooseStarter(s,"duelist-ember");s.resources.dust=1000;s.resources.gold=2000;s.resources.wood=100;s.resources.ore=100;s.resources.fate=10;s.resources.xpBank=400;
- for(const [i,id] of ["scout-frost","medic-volt"].entries()){assert.ok(G.attune(s,id));assert.ok(G.assign(s,id,i+1));}
+ for(const [i,id] of ["scout-verdant","artillery-ember"].entries()){assert.ok(G.attune(s,id));assert.ok(G.assign(s,id,i+1));}
  for(const id of s.party){s.heroes[id].level=12;s.heroes[id].hp=B.stats(s,id).hp;}
  s.heroes[s.party[0]].echoes=2;assert.ok(G.awaken(s,s.party[0]));G.craft(s,"blade",1);G.craft(s,"mail",1);s.conquered["dungeon:0,0:0"]=1;for(const pos of [{q:24,r:0},{q:36,r:14},{q:38,r:28},{q:25,r:32}]){s.pos=pos;W.reveal(s);}s.pos={q:0,r:0};W.reveal(s);return s;
 }

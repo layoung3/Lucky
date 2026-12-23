@@ -112,3 +112,18 @@ body{min-width:0;overflow-wrap:anywhere}
 @keyframes medic-tide-spiral{0%{opacity:0;transform:rotate(-35deg) scale(.64)}35%{opacity:1}75%{opacity:.85;transform:rotate(15deg) scale(1.06)}100%{opacity:0;transform:rotate(25deg) scale(1.16)}}
 @keyframes medic-volt-flash{0%{opacity:0;transform:scale(.76)}24%{opacity:1;transform:scale(1.03)}48%{opacity:.5}65%{opacity:.92;transform:scale(1.1)}100%{opacity:0;transform:scale(1.16)}}
 @media(prefers-reduced-motion:reduce){.signature-ember-restoration,.signature-tide-ribbon,.signature-verdant-bloom,.signature-volt-pulse{animation:none!important;transform:none!important;opacity:.65}}
+
+/* Scout and siege character-specific weapon effects. */
+.signature-verdant-arrow,.signature-volt-grapple,.signature-ember-barrage,.signature-astral-barrage{inset:-5% -20% -3%;animation:scout-shot calc(360ms / var(--play-rate,1)) ease-out both}
+.signature-verdant-arrow .signature-art{filter:drop-shadow(0 0 6px #ade6a2)}
+.signature-volt-grapple{animation:scout-grapple calc(360ms / var(--play-rate,1)) ease-out both}
+.signature-volt-grapple .signature-art{filter:drop-shadow(0 0 7px #ffe19a)}
+.signature-ember-barrage{animation:siege-flash calc(360ms / var(--play-rate,1)) ease-out both}
+.signature-ember-barrage .signature-art{filter:drop-shadow(0 0 9px #f49a50)}
+.signature-astral-barrage{animation:siege-orbit calc(360ms / var(--play-rate,1)) ease-out both}
+.signature-astral-barrage .signature-art{filter:drop-shadow(0 0 8px #b997ff)}
+@keyframes scout-shot{0%{opacity:0;transform:translateX(-14%) scale(.67)}28%{opacity:1}65%{opacity:.9;transform:translateX(12%) scale(1.1)}100%{opacity:0;transform:translateX(35%) scale(1.18)}}
+@keyframes scout-grapple{0%{opacity:0;transform:rotate(-15deg) scale(.66)}30%{opacity:1}60%{opacity:1;transform:translateX(16%) rotate(4deg) scale(1.09)}100%{opacity:0;transform:translateX(30%) rotate(10deg) scale(1.17)}}
+@keyframes siege-flash{0%{opacity:0;transform:scale(.5)}22%{opacity:1;transform:scale(1.14)}58%{opacity:.86;transform:translateX(16%) scale(1.07)}100%{opacity:0;transform:translateX(34%) scale(1.16)}}
+@keyframes siege-orbit{0%{opacity:0;transform:rotate(-18deg) scale(.55)}38%{opacity:1;transform:rotate(0) scale(1.05)}72%{opacity:.9;transform:translateX(8%) rotate(8deg) scale(1.12)}100%{opacity:0;transform:translateX(24%) rotate(12deg) scale(1.18)}}
+@media(prefers-reduced-motion:reduce){.signature-verdant-arrow,.signature-volt-grapple,.signature-ember-barrage,.signature-astral-barrage{animation:none!important;transform:none!important;opacity:.65}}

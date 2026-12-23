@@ -25,7 +25,19 @@
       }
     },
     "scout-volt": {
-      "portrait": "artwork/characters/portraits/scout-volt.webp"
+      "portrait": "artwork/characters/portraits/scout-volt.webp",
+      "battle": "artwork/characters/battle/idle/scout-volt.webp",
+      "motion": "swift",
+      "design": "Volt pathfinder · golden ponytail, slate scout utility armor, brass grappling reel, yellow scarf and electrified spear",
+      "artSource": "separated illustrated character lineup figure and matching portrait crop",
+      "signature": {
+        "asset": "artwork/effects/characters/volt-grapple.svg",
+        "states": [
+          "attack",
+          "cast"
+        ],
+        "style": "volt-grapple"
+      }
     },
     "vanguard-ember": {
       "portrait": "artwork/characters/portraits/vanguard-ember.webp"
@@ -117,11 +129,35 @@
     },
     "scout-verdant": {
       "portrait": "artwork/characters/portraits/scout-verdant.webp",
-      "splash": "artwork/characters/splash/scout-verdant.webp"
+      "previousSplash": "artwork/characters/splash/scout-verdant.webp",
+      "battle": "artwork/characters/battle/idle/scout-verdant.webp",
+      "motion": "ranged",
+      "design": "Legendary forest outrider · copper-brown curls, branching stag-antler bow, ornate emerald leaf mantle, quiver and luminous forest familiar",
+      "artSource": "separated illustrated character lineup figure and matching portrait crop",
+      "signature": {
+        "asset": "artwork/effects/characters/verdant-arrow.svg",
+        "states": [
+          "attack",
+          "cast"
+        ],
+        "style": "verdant-arrow"
+      }
     },
     "artillery-aether": {
       "portrait": "artwork/characters/portraits/artillery-aether.webp",
-      "splash": "artwork/characters/splash/artillery-aether.webp"
+      "previousSplash": "artwork/characters/splash/artillery-aether.webp",
+      "battle": "artwork/characters/battle/idle/artillery-aether.webp",
+      "motion": "ranged",
+      "design": "Astral artillery mage · platinum curls, ivory and violet layered coat, floating brass armillary cannon, orbiting amethyst spheres",
+      "artSource": "separated illustrated character lineup figure and matching portrait crop",
+      "signature": {
+        "asset": "artwork/effects/characters/astral-barrage.svg",
+        "states": [
+          "attack",
+          "cast"
+        ],
+        "style": "astral-barrage"
+      }
     },
     "medic-frost": {
       "portrait": "artwork/characters/portraits/medic-frost.webp",
@@ -157,8 +193,18 @@
     },
     "artillery-ember": {
       "portrait": "artwork/characters/portraits/artillery-ember.webp",
-      "design": "Crimson siege commander · peaked military hat, red hair, armored mantle, oversized flame cannon",
-      "motion": "ranged"
+      "design": "Crimson siege officer · red hair, peaked military cap, gold epaulettes, long decorated military coat, trousers and enormous shoulder flame cannon",
+      "motion": "ranged",
+      "battle": "artwork/characters/battle/idle/artillery-ember.webp",
+      "artSource": "separated illustrated character lineup figure and matching portrait crop",
+      "signature": {
+        "asset": "artwork/effects/characters/ember-barrage.svg",
+        "states": [
+          "attack",
+          "cast"
+        ],
+        "style": "ember-barrage"
+      }
     },
     "conductor-aether": {
       "portrait": "artwork/characters/portraits/conductor-aether.webp",
