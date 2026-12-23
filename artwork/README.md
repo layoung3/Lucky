@@ -22,3 +22,7 @@ As of v0.8: original heraldic region crests for all four biomes, atlas compass a
 ## v0.9 concept art pass
 
 Four text-free painted landscape WebPs replace the battle scenery for the Highlands, Barrens, Marsh and ancient dungeon. Reina's additional wide showcase and a camp scene are clean crops from the approved concept illustrations. Three material texture swatches complement the procedural map; the tile grid and live markers are still real interactive content. Original framed SVG UI icons support currencies, loot, services and combat skills. The prior SVG landscapes remain in the repository. No entire UI mockup is used as a game screen.
+
+### Roster art completion
+
+Run `npm run art:audit` to list the exact unfinished character IDs and verify that registered portrait files exist and have distinct image bytes. Run `npm run art:audit -- --json` for a machine-readable production inventory and `npm run art:audit -- --complete` to require full coverage. The count deliberately excludes procedural fallbacks, concept UI mockups and splash-only assets. Complete the named character portraits before the next major menu restyling. Maintain the established anime-fantasy illustration direction and distinct role/affinity silhouettes; keep assets mapped to their stable character IDs.
